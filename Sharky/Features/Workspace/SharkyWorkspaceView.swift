@@ -11,6 +11,7 @@ struct SharkyWorkspaceView: View {
     @State private var isImporting = false
     @State private var hasSecurityScopedAccess = false
     @State private var isSaving = false
+    @State private var showDiscardConfirmation = false
 
     private var store: SharkyWorkspaceStore? {
         project.map(SharkyWorkspaceStore.init(project:))
@@ -106,11 +107,19 @@ struct SharkyWorkspaceView: View {
             .background(SharkyTheme.background)
             .navigationTitle(file.name)
             .navigationBarTitleDisplayMode(.inline)
+            .confirmationDialog("Discard unsaved changes?", isPresented: $showDiscardConfirmation, titleVisibility: .visible) {
+                Button("Discard changes", role: .destructive) {
+                    selectedFile = nil
+                }
+                Button("Keep editing", role: .cancel) {}
+            } message: {
+                Text("Your edits have not been saved.")
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Close") {
                         if hasUnsavedChanges {
-                            errorMessage = "Save or discard your changes before closing this file."
+                            showDiscardConfirmation = true
                         } else {
                             selectedFile = nil
                         }
