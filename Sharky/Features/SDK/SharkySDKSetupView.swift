@@ -117,7 +117,7 @@ struct SharkySDKSetupView: View {
             Text("Install Apple's iOS SDK")
                 .font(.system(size: 23, weight: .semibold, design: .rounded))
                 .foregroundStyle(SharkyTheme.primary)
-            Text("Appwright can fetch the pinned SDK directly from Apple after developer sign-in, or import an SDK slice ZIP. The compiler is a separate integration step and is not enabled yet.")
+            Text("Appwright can fetch the pinned SDK directly from Apple after developer sign-in, or import an SDK slice ZIP. Once a compatible SDK is installed, Sharky can compile and package a temporary .app locally. Guest launch, signing and IPA export are separate features and are not enabled yet.")
                 .font(.system(size: 11))
                 .lineSpacing(3)
                 .foregroundStyle(SharkyTheme.secondary)
