@@ -5,6 +5,7 @@ struct SharkyRootView: View {
     @State private var prompt = ""
     @State private var pendingProjectPrompt: String?
     @State private var modelStore = SharkyModelStore()
+    @State private var showAbout = false
 
     var body: some View {
         ZStack {
@@ -26,6 +27,7 @@ struct SharkyRootView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showAbout) { SharkyAboutView() }
     }
 
     private var header: some View {
@@ -60,6 +62,19 @@ struct SharkyRootView: View {
             .padding(.vertical, 8)
             .background(SharkyTheme.surface, in: Capsule())
             .overlay(Capsule().stroke(SharkyTheme.line, lineWidth: 1))
+
+            Button {
+                showAbout = true
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(SharkyTheme.secondary)
+                    .frame(width: 34, height: 34)
+                    .background(SharkyTheme.surface, in: Circle())
+                    .overlay(Circle().stroke(SharkyTheme.line, lineWidth: 1))
+            }
+            .buttonStyle(SharkyPressStyle())
+            .accessibilityLabel("About Sharky and open-source licenses")
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)
