@@ -47,6 +47,21 @@ final class SharkyProjectContextTests: XCTestCase {
         XCTAssertEqual(context.first?.relativePath, "ProfileSettingsView.swift")
     }
 
+    func testVendorDirectoryIsExcludedRegardlessOfCapitalization() throws {
+        let root = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let vendor = root.appendingPathComponent("Vendor", isDirectory: true)
+        try FileManager.default.createDirectory(at: vendor, withIntermediateDirectories: true)
+        let thirdParty = vendor.appendingPathComponent("ThirdParty.swift")
+        try "struct ThirdParty {}\\n".write(to: thirdParty, atomically: true, encoding: .utf8)
+
+        let store = SharkyWorkspaceStore(project: SharkyProject(name: "Vendor Exclusion", rootURL: root))
+        let context = try store.projectContext(matching: "third party", maxTotalBytes: 12_000)
+
+        XCTAssertFalse(context.contains { $0.relativePath.localizedCaseInsensitiveContains("Vendor") })
+    }
+
     func testSelectedContextNeverExceedsRequestedByteBudget() throws {
         let root = try makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
