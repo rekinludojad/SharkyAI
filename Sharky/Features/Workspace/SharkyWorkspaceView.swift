@@ -380,10 +380,6 @@ struct SharkyWorkspaceView: View {
 
         do {
             if let model = modelStore.selectedModel {
-                guard fileContents.utf8.count <= 18_000 else {
-                    throw SharkyCodingAgentError.fileTooLarge
-                }
-
                 let system = """
                 You are Sharky, an offline iOS coding agent. Edit only the supplied file.
                 Return exactly one valid JSON object with string keys summary, explanation, replacement.
@@ -422,7 +418,7 @@ struct SharkyWorkspaceView: View {
                 let output = try await SharkyLlamaEngine().generate(
                     prompt: prompt,
                     modelURL: model.url,
-                    maximumTokens: 2_300
+                    maximumTokens: nil
                 )
                 proposal = try decodeProposal(from: output)
             } else {
@@ -439,20 +435,11 @@ struct SharkyWorkspaceView: View {
 
     private func decodeProposal(from output: String) throws -> SharkyCodingEditDraft {
         let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let start = trimmed.firstIndex(of: "{"),
-              let end = trimmed.lastIndex(of: "}"),
-              start < end else {
+        guard let data = trimmed.data(using: .utf8),
+              let proposal = try? JSONDecoder().decode(SharkyCodingEditDraft.self, from: data) else {
             throw SharkyCodingAgentError.invalidModelResponse
         }
-        let json = String(trimmed[start...end])
-        guard let data = json.data(using: .utf8) else {
-            throw SharkyCodingAgentError.invalidModelResponse
-        }
-        do {
-            return try JSONDecoder().decode(SharkyCodingEditDraft.self, from: data)
-        } catch {
-            throw SharkyCodingAgentError.invalidModelResponse
-        }
+        return proposal
     }
 
     private func projectBrowser(_ project: SharkyProject) -> some View {
@@ -774,7 +761,7 @@ struct SharkyWorkspaceView: View {
         defer { isPlanningProject = false }
 
         do {
-            let context = try store.projectContext()
+            let context = try store.projectContext(matching: request, maxTotalBytes: 32_000)
             guard !context.isEmpty else {
                 throw SharkyMultiFileAgentError.noProjectFiles
             }
@@ -953,11 +940,6 @@ struct SharkyWorkspaceView: View {
         guard let request = pendingProjectPrompt?.trimmingCharacters(in: .whitespacesAndNewlines),
               !request.isEmpty else { return }
         pendingProjectPrompt = nil
-
-        guard request.utf8.count <= 3_000 else {
-            errorMessage = "Keep the first project brief under 3,000 characters."
-            return
-        }
 
         do {
             let library = AppwrightProjectLibrary()
