@@ -241,6 +241,7 @@ final class ProjectWorkspace {
             guard occurrences == 1 else { throw ProjectWorkspaceError.unsafeEdit }
             guard edit.replacementText.utf8.count <= 512_000 else { throw ProjectWorkspaceError.fileTooLarge }
             let updated = original.replacingOccurrences(of: edit.expectedText, with: edit.replacementText)
+            guard updated.utf8.count <= 512_000 else { throw ProjectWorkspaceError.fileTooLarge }
             prepared.append(PreparedEdit(path: edit.path, url: url, original: original, updated: updated))
         }
 
@@ -310,7 +311,13 @@ final class ProjectWorkspace {
         let ignored: Set<String> = [
             ".git", ".build", ".swiftpm", "DerivedData", "node_modules", "Pods",
             "Carthage", "build", "Vendor", "dist", "coverage", ".next", ".DS_Store",
-            ".app", ".framework", ".xcframework", ".dSYM", ".mlmodelc"
+            ".app", ".framework", ".xcframework", ".dSYM", ".mlmodelc",
+            ".ssh", ".aws", ".azure", ".gnupg", "secrets", "credentials", "certificates"
+        ]
+        let sensitiveFileNames: Set<String> = [
+            "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", ".netrc", "netrc",
+            ".npmrc", ".pypirc", ".dockercfg", "auth.json", "credentials.json",
+            "secrets.json", "service-account.json"
         ]
         let blockedExtensions: Set<String> = [
             "p12", "p8", "mobileprovision", "provisionprofile", "cer", "crt", "key", "pem",
@@ -320,8 +327,16 @@ final class ProjectWorkspace {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
         for child in try fileManager.contentsOfDirectory(at: source, includingPropertiesForKeys: keys, options: []) {
             let name = child.lastPathComponent
+            let lowerName = name.lowercased()
             let ext = child.pathExtension.lowercased()
-            if ignored.contains(name) || name.hasPrefix(".env") || blockedExtensions.contains(ext) { continue }
+            let looksLikeSecret = sensitiveFileNames.contains(lowerName)
+                || lowerName.hasSuffix(".token")
+                || lowerName.hasSuffix(".secret")
+                || lowerName.contains("service-account")
+                || lowerName.contains("firebase-adminsdk")
+                || lowerName.contains("_credentials.")
+                || lowerName.contains("_secret.")
+            if ignored.contains(name) || name.hasPrefix(".env") || blockedExtensions.contains(ext) || looksLikeSecret { continue }
             let values = try child.resourceValues(forKeys: Set(keys))
             guard values.isSymbolicLink != true else { continue }
             let target = destination.appendingPathComponent(name)
