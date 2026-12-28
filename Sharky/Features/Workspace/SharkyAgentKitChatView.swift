@@ -35,7 +35,7 @@ struct SharkyAgentKitChatView: View {
                             .tracking(0.5)
                             .foregroundStyle(SharkyTheme.secondary)
                         Spacer()
-                        Text("BUILD / RUN PENDING")
+                        Text("BUILD / RUN OFF")
                             .font(.system(size: 8, weight: .bold, design: .monospaced))
                             .foregroundStyle(SharkyTheme.warning)
                     }
