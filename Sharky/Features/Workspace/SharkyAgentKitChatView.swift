@@ -54,6 +54,8 @@ struct SharkyAgentKitChatView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .tint(SharkyTheme.primary)
+        .background(SharkyTheme.background.ignoresSafeArea())
         .task(perform: configure)
     }
 
