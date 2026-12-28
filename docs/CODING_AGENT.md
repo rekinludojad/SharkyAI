@@ -29,9 +29,9 @@ The model proposes exact text replacements, not shell commands or arbitrary scri
 1. Rejects duplicate paths and empty expected text.
 2. Resolves every relative path inside the selected project.
 3. Rejects path traversal and symbolic links.
-4. Reads the current file and requires the expected text to occur exactly once.
-5. Creates backups in Sharky AI's private Application Support storage, outside the imported repository.
-6. Writes each updated file atomically. If a later write fails, already-written files are restored from their in-memory originals.
+4. Requires every proposed path to be one of the files actually supplied to the model.\n5. Reads the current file and requires the expected text to occur exactly once.
+6. Creates backups in Sharky AI's private Application Support storage, outside the imported repository.
+7. Writes each updated file atomically. If a later write fails, already-written files are restored from their in-memory originals.
 
 The user reviews the proposed replacements and explicitly confirms application. The agent cannot create or delete files, run commands, access the network, or sign an app.
 
