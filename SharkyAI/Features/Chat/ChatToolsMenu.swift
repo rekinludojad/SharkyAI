@@ -31,6 +31,12 @@ struct ChatToolsMenu: View {
                         row("Workflows", detail: "Your own requests at a set time", symbol: "clock.badge", disclosure: true)
                     }.buttonStyle(.plain)
 
+                    NavigationLink {
+                        ProjectsScreen()
+                    } label: {
+                        row("Projects", detail: "Build and edit native iOS projects on this iPhone", symbol: "curlybraces", disclosure: true)
+                    }.buttonStyle(.plain)
+
                     if hasTools {
                         Button(action: chooseSearch) {
                             row("Search the web", detail: "Find current information and sources", symbol: "globe")
