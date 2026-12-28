@@ -125,12 +125,36 @@ final class CodingWorkspaceStore {
             selectedProjectID = id
             selectedFilePath = nil
             content = ""
-            try saveProjects()
+            do {
+                try saveProjects()
+            } catch {
+                projects.removeAll { $0.id == id }
+                throw error
+            }
             status = "Imported \(importedFiles) files."
         } catch {
             try? manager.removeItem(at: destination)
             throw error
         }
+    }
+
+    func saveCurrentContent() throws {
+        guard let projectURL, let selectedFilePath else {
+            throw WorkspaceError.noSelectedFile
+        }
+        let target = projectURL.appendingPathComponent(selectedFilePath).standardizedFileURL
+        guard isInsideProject(target, root: projectURL) else {
+            throw WorkspaceError.invalidPath
+        }
+        guard content.utf8.count <= maximumFileBytes else {
+            throw WorkspaceError.fileTooLarge
+        }
+        let values = try target.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        guard values.isRegularFile == true, values.isSymbolicLink != true else {
+            throw WorkspaceError.invalidPath
+        }
+        try Data(content.utf8).write(to: target, options: .atomic)
+        status = "Saved \\(selectedFilePath)."
     }
 
     func accept(_ proposal: CodingEditDraft) throws {
