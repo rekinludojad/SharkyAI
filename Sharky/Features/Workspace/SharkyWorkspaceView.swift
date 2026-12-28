@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SharkyWorkspaceView: View {
     @State private var project: SharkyProject?
@@ -6,6 +7,8 @@ struct SharkyWorkspaceView: View {
     @State private var selectedFile: SharkyProjectFile?
     @State private var fileContents = ""
     @State private var errorMessage: String?
+    @State private var isImporting = false
+    @State private var hasSecurityScopedAccess = false
 
     private var store: SharkyWorkspaceStore? {
         project.map(SharkyWorkspaceStore.init(project:))
@@ -24,14 +27,19 @@ struct SharkyWorkspaceView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        // Project import is connected to the document picker in the next UI layer.
+                        isImporting = true
                     } label: {
                         Image(systemName: "folder.badge.plus")
                     }
-                    .accessibilityLabel("Open project")
-                    .disabled(true)
+                    .accessibilityLabel("Open project folder")
                 }
             }
+            .fileImporter(
+                isPresented: $isImporting,
+                allowedContentTypes: [.folder],
+                allowsMultipleSelection: false,
+                onCompletion: importFolder
+            )
             .alert("Workspace", isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
@@ -43,7 +51,7 @@ struct SharkyWorkspaceView: View {
             .sheet(item: $selectedFile) { file in
                 NavigationStack {
                     Group {
-                        if file.fileExtension == "swift" || file.fileExtension == "md" || file.fileExtension == "txt" || file.fileExtension == "json" || file.fileExtension == "yml" {
+                        if isPreviewable(file) {
                             ScrollView {
                                 Text(fileContents)
                                     .font(.system(.footnote, design: .monospaced))
@@ -51,6 +59,7 @@ struct SharkyWorkspaceView: View {
                                     .textSelection(.enabled)
                                     .padding()
                             }
+                            .background(SharkyTheme.background)
                         } else {
                             ContentUnavailableView("Preview unavailable", systemImage: "doc", description: Text("This file type is not previewed yet."))
                         }
@@ -63,8 +72,11 @@ struct SharkyWorkspaceView: View {
                         }
                     }
                 }
+                .preferredColorScheme(.dark)
             }
+            .onDisappear(perform: releaseProjectAccess)
         }
+        .tint(SharkyTheme.primary)
     }
 
     private func projectBrowser(_ project: SharkyProject) -> some View {
@@ -73,7 +85,7 @@ struct SharkyWorkspaceView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "folder.fill")
                         .font(.title2)
-                        .foregroundStyle(.tint)
+                        .foregroundStyle(SharkyTheme.accent)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(project.name).font(.headline)
                         Text(project.rootURL.lastPathComponent)
@@ -100,7 +112,8 @@ struct SharkyWorkspaceView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(SharkyTheme.background)
         .task { refreshFiles() }
     }
 
@@ -108,12 +121,35 @@ struct SharkyWorkspaceView: View {
         ContentUnavailableView {
             Label("Your workspace", systemImage: "chevron.left.forwardslash.chevron.right")
         } description: {
-            Text("Open an Xcode project or a folder to browse its source files.")
+            Text("Open an Xcode project or a folder from the Files app to browse its source files.")
         } actions: {
-            Text("Project import is the next connection to add.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Button("Choose project folder") { isImporting = true }
+                .buttonStyle(.borderedProminent)
+                .tint(SharkyTheme.elevated)
         }
+    }
+
+    private func importFolder(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            releaseProjectAccess()
+            let didStartAccess = url.startAccessingSecurityScopedResource()
+            hasSecurityScopedAccess = didStartAccess
+            project = SharkyProject(name: url.lastPathComponent, rootURL: url)
+            selectedFile = nil
+            fileContents = ""
+            refreshFiles()
+        case .failure(let error):
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func releaseProjectAccess() {
+        if hasSecurityScopedAccess, let url = project?.rootURL {
+            url.stopAccessingSecurityScopedResource()
+        }
+        hasSecurityScopedAccess = false
     }
 
     private func refreshFiles() {
@@ -133,10 +169,14 @@ struct SharkyWorkspaceView: View {
         }
     }
 
+    private func isPreviewable(_ file: SharkyProjectFile) -> Bool {
+        ["swift", "md", "txt", "json", "yml", "yaml", "plist", "xml"].contains(file.fileExtension)
+    }
+
     private func icon(for fileExtension: String) -> String {
         switch fileExtension {
         case "swift": "swift"
-        case "json", "yml", "yaml", "plist": "curlybraces"
+        case "json", "yml", "yaml", "plist", "xml": "curlybraces"
         case "png", "jpg", "jpeg", "heic", "svg": "photo"
         default: "doc.text"
         }
