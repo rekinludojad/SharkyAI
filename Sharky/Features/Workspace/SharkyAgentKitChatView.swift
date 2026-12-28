@@ -67,20 +67,10 @@ struct SharkyAgentKitChatView: View {
 
         let relay = SharkyAgentKitChatRelay()
         let host = SharkyAgentKitChatHost(modelStore: modelStore, onFilesChanged: onFilesChanged)
-        let policy = ToolPolicy(
-            offered: [
-                "list_files", "read_file", "write_file", "edit_file", "delete_file",
-                "build", "rename_app", "set_build_setting",
-                "ask_user", "design_guide", "apple_docs", "write_asset",
-                "view_attachment", "add_to_app", "grep_files", "update_notes"
-            ],
-            refusesUnoffered: true
-        )
-
         let chat = AgentChat(
             store: library.store,
             projectID: projectID,
-            builder: SharkyUnavailableBuildAdapter(),
+            builder: SharkyUnavailableAgentBuilder(),
             isKnownSymbol: { _ in false },
             backend: { model in
                 if let installed = modelStore.installedModels.first(where: { $0.id == model.id }) {
@@ -101,7 +91,8 @@ struct SharkyAgentKitChatView: View {
                 )
             },
             onDelta: { delta in relay.viewModel?.receive(delta) },
-            policy: policy
+            policy: SharkyLocalAgentPolicy.policy,
+            prefix: { SharkyLocalAgentPolicy.prefix() }
         )
 
         let viewModel = AgentChatViewModel(
