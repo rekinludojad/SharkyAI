@@ -3,6 +3,7 @@ import SwiftUI
 struct SharkyAboutView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var notices: [String: String] = [:]
+    @State private var thirdPartyLicenses: [BundledLicense] = []
 
     var body: some View {
         NavigationStack {
@@ -56,6 +57,27 @@ struct SharkyAboutView: View {
                         noticeDisclosure("Upstream notice", key: "NOTICE")
                         noticeDisclosure("Third-party components", key: "THIRD_PARTY_NOTICES")
                         noticeDisclosure("QuietGPT MIT notice", key: "QuietGPT-MIT")
+
+                        if !thirdPartyLicenses.isEmpty {
+                            Rectangle().fill(SharkyTheme.line).frame(height: 1)
+                                .padding(.vertical, 4)
+                            Text("FULL THIRD-PARTY LICENSE TEXTS")
+                                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                .tracking(0.9)
+                                .foregroundStyle(SharkyTheme.secondary)
+                            ForEach(thirdPartyLicenses) { license in
+                                DisclosureGroup(license.name) {
+                                    Text(license.contents)
+                                        .font(.system(size: 9, design: .monospaced))
+                                        .foregroundStyle(SharkyTheme.secondary)
+                                        .textSelection(.enabled)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(.top, 8)
+                                }
+                                .font(.system(size: 10, weight: .medium))
+                                .tint(SharkyTheme.primary)
+                            }
+                        }
                     }
                     .padding(15)
                     .background(SharkyTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -125,6 +147,29 @@ struct SharkyAboutView: View {
             "THIRD_PARTY_NOTICES": resourceText("THIRD_PARTY_NOTICES", extension: "md"),
             "QuietGPT-MIT": resourceText("QuietGPT-MIT", extension: "txt")
         ]
+        thirdPartyLicenses = bundledLicenseTexts()
+    }
+
+    private func bundledLicenseTexts() -> [BundledLicense] {
+        let folders = ["third-party-licenses", "LICENSES"]
+        var result: [BundledLicense] = []
+        for folder in folders {
+            guard let directory = Bundle.main.resourceURL?.appendingPathComponent(folder, isDirectory: true),
+                  let urls = try? FileManager.default.contentsOfDirectory(
+                    at: directory,
+                    includingPropertiesForKeys: [.isRegularFileKey],
+                    options: [.skipsHiddenFiles]
+                  ) else { continue }
+
+            for url in urls.sorted(by: { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }) {
+                guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+                      let contents = try? String(contentsOf: url, encoding: .utf8) else { continue }
+                result.append(BundledLicense(id: "\(folder)/\(url.lastPathComponent)",
+                                             name: url.lastPathComponent,
+                                             contents: contents))
+            }
+        }
+        return result
     }
 
     private func resourceText(_ name: String, extension fileExtension: String? = nil) -> String {
@@ -134,4 +179,11 @@ struct SharkyAboutView: View {
         }
         return value
     }
+}
+
+
+private struct BundledLicense: Identifiable {
+    let id: String
+    let name: String
+    let contents: String
 }
