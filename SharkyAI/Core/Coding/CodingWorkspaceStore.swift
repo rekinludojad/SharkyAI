@@ -142,7 +142,7 @@ final class CodingWorkspaceStore {
         guard let projectURL, let selectedFilePath else {
             throw WorkspaceError.noSelectedFile
         }
-        let target = projectURL.appendingPathComponent(path).standardizedFileURL
+        let target = projectURL.appendingPathComponent(selectedFilePath).standardizedFileURL
         guard isInsideProject(target, root: projectURL) else {
             throw WorkspaceError.invalidPath
         }
@@ -161,7 +161,7 @@ final class CodingWorkspaceStore {
         guard let projectURL else {
             throw WorkspaceError.noSelectedFile
         }
-        let target = projectURL.appendingPathComponent(selectedFilePath).standardizedFileURL
+        let target = projectURL.appendingPathComponent(path).standardizedFileURL
         guard isInsideProject(target, root: projectURL) else {
             throw WorkspaceError.invalidPath
         }
@@ -173,8 +173,8 @@ final class CodingWorkspaceStore {
             throw WorkspaceError.fileTooLarge
         }
         try Data(proposal.replacement.utf8).write(to: target, options: .atomic)
-        content = proposal.replacement
-        status = "Changes saved to \(selectedFilePath)."
+        if selectedFilePath == path { content = proposal.replacement }
+        status = "Changes saved to \\(path)."
     }
 
     private var rootURL: URL {
