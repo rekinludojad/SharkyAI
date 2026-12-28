@@ -349,7 +349,7 @@ struct SharkyLlamaAgentBackend: AgentBackend {
     /// It does not strip arbitrary prose, code fences, or partial JSON.
     private static func normalizedEnvelope(_ text: String) -> String {
         var candidate = text
-        let assistantPrefix = "<|im_start|>assistant\\n"
+        let assistantPrefix = "<|im_start|>assistant\n"
         if candidate.hasPrefix(assistantPrefix) {
             candidate.removeFirst(assistantPrefix.count)
         }
