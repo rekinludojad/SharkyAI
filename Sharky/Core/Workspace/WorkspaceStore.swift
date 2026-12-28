@@ -45,7 +45,7 @@ struct SharkyWorkspaceStore: Sendable {
             "node_modules", "vendor", "Frameworks", ".swiftpm", "dist",
             ".app", ".framework", ".xcassets", ".bundle", ".xcarchive"
         ]
-        return names
+        return Set(names.map { $0.lowercased() })
     }
 
     func files(in directory: URL? = nil) throws -> [SharkyProjectFile] {
@@ -75,7 +75,7 @@ struct SharkyWorkspaceStore: Sendable {
             .filter { url in
                 guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey]), values.isDirectory == true else { return true }
                 let isAppwrightAgentDirectory = isManagedAppwrightProject && url.standardizedFileURL == agentStateDirectory
-                return !excludedDirectories.contains(url.lastPathComponent) && !isAppwrightAgentDirectory
+                return !excludedDirectories.contains(url.lastPathComponent.lowercased()) && !isAppwrightAgentDirectory
             }
             .map { url in
                 let resolvedURL = url.standardizedFileURL.resolvingSymlinksInPath()
@@ -205,7 +205,7 @@ struct SharkyWorkspaceStore: Sendable {
             }
 
             if values?.isDirectory == true {
-                if excludedDirectories.contains(candidateURL.lastPathComponent)
+                if excludedDirectories.contains(candidateURL.lastPathComponent.lowercased())
                     || (isManagedAppwrightProject && candidateURL.standardizedFileURL == agentStateDirectory) {
                     enumerator.skipDescendants()
                 }
