@@ -30,17 +30,6 @@ jobs:
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: '26.6.0'
-      - name: Install Swift 6.4 toolchain for Appwright
-        run: |
-          curl -fsSL https://download.swift.org/swiftly/darwin/swiftly.pkg -o "$RUNNER_TEMP/swiftly.pkg"
-          installer -pkg "$RUNNER_TEMP/swiftly.pkg" -target CurrentUserHomeDirectory
-          "$HOME/.swiftly/bin/swiftly" init --quiet-shell-followup
-          source "$HOME/.swiftly/env.sh"
-          swiftly install 6.4.4
-          swiftly use 6.4.4
-          echo "$HOME/.swiftly/bin" >> "$GITHUB_PATH"
-          echo "TOOLCHAINS=swift" >> "$GITHUB_ENV"
-          swift --version
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
@@ -56,7 +45,6 @@ jobs:
             -destination 'generic/platform=iOS' \
             -configuration Release \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -toolchain swift \
             CODE_SIGNING_ALLOWED=NO \
             build
       - name: Upload unsigned iPhone app
@@ -95,6 +83,4 @@ jobs:
           swift --version
       - name: Run EditRunKit tests
         working-directory: Vendor/Appwright/host/EditRunKit
-        run: |
-          source "$HOME/.swiftly/env.sh"
-          swift test
+        run: swift test
