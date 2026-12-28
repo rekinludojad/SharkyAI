@@ -21,6 +21,7 @@ Sharky is an iPhone-first app studio for native Swift projects. The current bran
 - [x] Path confinement and symlink escape checks in the workspace store.
 - [x] Optional Apple Foundation Models adapter with SDK availability fallback.
 - [x] llama.cpp runtime dependency through the public llama.swift Swift package.
+- [x] GGUF context sized to model metadata and device KV-cache budget, with batched prompt evaluation and adaptive output-token allocation.
 - [x] GGUF model manager: download, import from Files, select, and remove.
 - [x] Starter catalog entry for Qwen2.5-Coder-1.5B-Instruct GGUF (Q4_K_M, Apache 2.0).
 - [x] Local single-file coding proposal flow using the selected GGUF model.
