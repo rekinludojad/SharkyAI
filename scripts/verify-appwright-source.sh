@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SUBMODULE="$ROOT/Vendor/Appwright"
+EXPECTED="1bc4ef31494c67aecc2c69fdc706c04ce4c3247a"
+
+if [[ ! -d "$SUBMODULE/.git" && ! -f "$SUBMODULE/.git" ]]; then
+  echo "Appwright submodule is missing. Check out the repository with submodules enabled." >&2
+  exit 1
+fi
+
+ACTUAL="$(git -C "$SUBMODULE" rev-parse HEAD)"
+if [[ "$ACTUAL" != "$EXPECTED" ]]; then
+  echo "Unexpected Appwright revision: $ACTUAL (expected $EXPECTED)." >&2
+  exit 1
+fi
+
+for path in LICENSE NOTICE host/project.yml host/EditRunKit/Package.swift host/Sources/App.swift vendor/LiveContainer/PATCHES.md vendor/LiveContainer/LICENSES/LiveContainer-LICENSE third-party-licenses/AgentKit-LICENSE; do
+  if [[ ! -f "$SUBMODULE/$path" ]]; then
+    echo "Required Appwright source or notice is missing: $path" >&2
+    exit 1
+  fi
+done
+
+grep -Fq 'path: Vendor/Appwright/host/EditRunKit' "$ROOT/project.yml"
+grep -Fq 'product: EditRunKit' "$ROOT/project.yml"
+grep -Fq 'product: AgentKit' "$ROOT/project.yml"
+
+echo "Appwright source pin, reusable package linkage, and license inventory verified."

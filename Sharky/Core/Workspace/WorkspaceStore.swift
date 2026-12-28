@@ -49,7 +49,10 @@ struct SharkyWorkspaceStore: Sendable {
         return try urls
             .filter { isInsideProject($0, root: root) }
             .filter { !appwrightManagedFiles.contains($0.lastPathComponent) }
-            .filter { !$0.hasDirectoryPath || !excludedDirectories.contains($0.lastPathComponent) }
+            .filter { url in
+                guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey]), values.isDirectory == true else { return true }
+                return !excludedDirectories.contains(url.lastPathComponent)
+            }
             .map { url in
                 let resolvedURL = url.standardizedFileURL.resolvingSymlinksInPath()
                 let values = try resolvedURL.resourceValues(forKeys: [.isDirectoryKey])
