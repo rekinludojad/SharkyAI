@@ -52,6 +52,22 @@ jobs:
           mkdir -p "$PACKAGE_ROOT/Payload"
           ditto "$APP_PATH" "$PACKAGE_ROOT/Payload/Sharky.app"
           (cd "$PACKAGE_ROOT" && /usr/bin/zip -qr "$RUNNER_TEMP/Sharky-Unsigned.ipa" Payload)
+      - name: Validate unsigned IPA structure and app metadata
+        run: |
+          IPA_PATH="$RUNNER_TEMP/Sharky-Unsigned.ipa"
+          VALIDATION_DIR="$RUNNER_TEMP/ipa-validation"
+          test -s "$IPA_PATH"
+          mkdir -p "$VALIDATION_DIR"
+          /usr/bin/unzip -q "$IPA_PATH" -d "$VALIDATION_DIR"
+          APP_PATH="$VALIDATION_DIR/Payload/Sharky.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/Info.plist"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")
+          test "$BUNDLE_ID" = "app.sharky.ios"
+          test -n "$EXECUTABLE"
+          test -x "$APP_PATH/$EXECUTABLE"
+          echo "Validated unsigned IPA: bundle=$BUNDLE_ID executable=$EXECUTABLE"
       - name: Upload unsigned iPhone app
         uses: actions/upload-artifact@v4
         with:
