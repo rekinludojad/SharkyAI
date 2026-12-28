@@ -16,7 +16,7 @@ if [[ "$ACTUAL" != "$EXPECTED" ]]; then
   exit 1
 fi
 
-for path in LICENSE NOTICE host/project.yml host/EditRunKit/Package.swift host/Sources/App.swift vendor/LiveContainer/PATCHES.md vendor/LiveContainer/LICENSES/LiveContainer-LICENSE third-party-licenses/AgentKit-LICENSE third-party-licenses/LLVM-LICENSE.txt vendor/LiveContainer/LICENSES/OpenSSL-LICENSE.txt vendor/LiveContainer/LICENSES/zsign-LICENSE; do
+for path in LICENSE NOTICE host/project.yml host/EditRunKit/Package.swift host/Sources/App.swift host/Sources/Runtime/LCRuntimeHost.h host/Sources/Runtime/LCRuntimeHost.m host/Sources/Runtime/LCRuntime-Bridging.h host/LiveProcess/LiveProcess.entitlements host/LiveProcess/InfoPlist.xcstrings vendor/LiveContainer/PATCHES.md vendor/LiveContainer/LICENSES/LiveContainer-LICENSE third-party-licenses/AgentKit-LICENSE third-party-licenses/LLVM-LICENSE.txt vendor/LiveContainer/LICENSES/OpenSSL-LICENSE.txt vendor/LiveContainer/LICENSES/zsign-LICENSE; do
   if [[ ! -f "$SUBMODULE/$path" ]]; then
     echo "Required Appwright source or notice is missing: $path" >&2
     exit 1
@@ -34,5 +34,11 @@ done
 grep -Fq 'ToolchainKit.xcframework' "$ROOT/project.yml"
 grep -Fq 'bundle-resources.sh' "$ROOT/project.yml"
 grep -Fq 'com.apple.developer.kernel.increased-memory-limit' "$ROOT/project.yml"
+grep -Fq 'target: LiveContainerShared' "$ROOT/project.yml"
+grep -Fq 'target: LiveProcess' "$ROOT/project.yml"
+grep -Fq 'target: ZSign' "$ROOT/project.yml"
+grep -Fq 'SharkyGuestRuntime.swift' "$ROOT/project.yml" || grep -Fq 'path: Sharky' "$ROOT/project.yml"
+grep -Fq 'LCRuntime-Bridging.h' "$ROOT/project.yml"
+grep -Fq 'CFBundleDocumentTypes' "$ROOT/project.yml"
 
 echo "Appwright source pin, build pipeline inputs, and license inventory verified."
