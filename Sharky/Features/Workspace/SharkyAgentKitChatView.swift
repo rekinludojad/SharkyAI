@@ -54,7 +54,7 @@ struct SharkyAgentKitChatView: View {
                             .tracking(0.5)
                             .foregroundStyle(SharkyTheme.secondary)
                         Spacer()
-                        Text("REVIEW GATED · BUILD OFF")
+                        Text("REVIEW GATED · BUILD ON")
                             .font(.system(size: 8, weight: .bold, design: .monospaced))
                             .foregroundStyle(SharkyTheme.warning)
                     }
@@ -119,7 +119,7 @@ struct SharkyAgentKitChatView: View {
         let chat = AgentChat(
             store: library.store,
             projectID: projectID,
-            builder: SharkyUnavailableAgentBuilder(),
+            builder: SharkyAppwrightAgentBuilder()
             isKnownSymbol: { _ in false },
             backend: { model in
                 if let installed = modelStore.installedModels.first(where: { $0.id == model.id }) {
@@ -207,12 +207,6 @@ private final class SharkyAgentKitChatHost: AgentChatHost {
 
     func requestDidFinish(_ summary: AgentRequestSummary?) async {
         onFilesChanged()
-    }
-}
-
-private struct SharkyUnavailableBuildAdapter: AgentBuilding {
-    func build(projectID: UUID) async -> AgentBuildResult {
-        .unavailable("The Appwright compiler and ToolchainKit runtime have not been integrated into Sharky yet. File edits are available, but this project cannot be built or launched from the agent.")
     }
 }
 

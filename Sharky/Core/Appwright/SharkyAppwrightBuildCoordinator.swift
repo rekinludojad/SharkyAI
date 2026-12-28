@@ -6,7 +6,7 @@ import Observation
 @MainActor
 @Observable
 final class SharkyAppwrightBuildCoordinator {
-    @ObservationIgnored private let service: BuildService
+    @ObservationIgnored private let engine: SharkyAppwrightBuildEngine
     @ObservationIgnored private let relay: BuildProgressRelay
 
     private(set) var isBuilding = false
@@ -15,8 +15,8 @@ final class SharkyAppwrightBuildCoordinator {
     private(set) var logs: [String] = []
     private(set) var outcome: BuildOutcome?
 
-    init(service: BuildService = SharkyAppwrightBuildSupport.buildService()) {
-        self.service = service
+    init(engine: SharkyAppwrightBuildEngine = SharkyAppwrightBuildSupport.sharedEngine) {
+        self.engine = engine
         self.relay = BuildProgressRelay()
         self.relay.owner = self
     }
@@ -31,9 +31,8 @@ final class SharkyAppwrightBuildCoordinator {
         defer { isBuilding = false }
 
         appendLog("Preparing Appwright build for \(project.name)…")
-        let result = await service.build(
+        let result = await engine.build(
             projectID: project.id,
-            buildNumber: BuildCounter.app.next(),
             mode: .app,
             progress: { [relay] phase in relay.receive(phase) },
             packageProgress: { [relay] progress in relay.receive(progress) },

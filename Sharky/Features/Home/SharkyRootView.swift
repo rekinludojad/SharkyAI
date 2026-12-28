@@ -130,7 +130,7 @@ struct SharkyRootView: View {
                     separator
                     featureRow(icon: "wand.and.stars", title: "Coding agent", detail: "Local proposals with manual approval", status: modelStore.selectedModel == nil ? "PLANNED" : "READY")
                     separator
-                    featureRow(icon: "hammer", title: "iOS build pipeline", detail: "Appwright core connected • compiler/runtime pending", status: "CORE LINKED")
+                    featureRow(icon: "hammer", title: "iOS build pipeline", detail: "Compile, link and package a temporary .app", status: "BUILD CORE")
                     separator
                     featureRow(icon: "arrow.triangle.branch", title: "GitHub sync", detail: "Keep projects and source in sync", status: "PLANNED")
                 }
@@ -192,7 +192,7 @@ struct SharkyRootView: View {
                 }
             }
 
-            Text("Compiler and guest runtime are still being integrated. Installing the Apple SDK prepares the next stage; it does not enable Build or export.")
+            Text("Sharky can compile, link and package a temporary .app. Guest launch, signing and IPA export still need to be integrated. Manage the Apple SDK here.")
                 .font(.system(size: 10))
                 .lineSpacing(3)
                 .foregroundStyle(SharkyTheme.secondary)
@@ -299,7 +299,7 @@ struct SharkyRootView: View {
             Text(status)
                 .font(.system(size: 8, weight: .semibold, design: .monospaced))
                 .tracking(0.4)
-                .foregroundStyle(status == "IN PROGRESS" || status == "READY" || status == "CORE LINKED" ? SharkyTheme.mint : SharkyTheme.secondary)
+                .foregroundStyle(status == "IN PROGRESS" || status == "READY" || status == "CORE LINKED" || status == "BUILD CORE" ? SharkyTheme.mint : SharkyTheme.secondary)
         }
         .padding(.vertical, 13)
     }
