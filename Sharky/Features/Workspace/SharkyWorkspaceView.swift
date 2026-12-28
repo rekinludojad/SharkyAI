@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct SharkyWorkspaceView: View {
     @Bindable var modelStore: SharkyModelStore
+    @Binding var pendingProjectPrompt: String?
     @State private var project: SharkyProject?
     @State private var files: [SharkyProjectFile] = []
     @State private var directoryURLs: [URL] = []
@@ -125,7 +126,11 @@ struct SharkyWorkspaceView: View {
             }
         }
         .tint(SharkyTheme.primary)
-        .onAppear(perform: restoreProject)
+        .onAppear {
+            restoreProject()
+            consumePendingProjectPrompt()
+        }
+        .onChange(of: pendingProjectPrompt) { _, _ in consumePendingProjectPrompt() }
         .onDisappear(perform: releaseProjectAccess)
     }
 
@@ -851,6 +856,34 @@ struct SharkyWorkspaceView: View {
         }
         .preferredColorScheme(.dark)
         .presentationDetents([.medium, .large])
+    }
+
+    private func consumePendingProjectPrompt() {
+        guard let request = pendingProjectPrompt?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !request.isEmpty else { return }
+        pendingProjectPrompt = nil
+
+        guard request.utf8.count <= 3_000 else {
+            errorMessage = "Keep the first project brief under 3,000 characters."
+            return
+        }
+
+        do {
+            let library = AppwrightProjectLibrary()
+            let words = request.split { !$0.isLetter && !$0.isNumber }
+            let suggestedName = words.prefix(3).map { String($0).capitalized }.joined(separator: " ")
+            let projectName = suggestedName.isEmpty ? "New iOS App" : suggestedName
+            let created = try library.create(name: projectName, template: .blank)
+            openManagedProject(created)
+            managedProjects = library.list()
+            agentPrompt = request
+
+            if modelStore.selectedModel != nil {
+                Task { await generateProjectPlan() }
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func createAppwrightProject() {
