@@ -3,10 +3,8 @@ import SwiftUI
 
 enum AppTab: String, Hashable {
     case chat
-    case coding
     case calendar
     case files
-    case projects
     case keyboard
     case settings = "privacy"
 }
@@ -305,14 +303,6 @@ private struct MainTabs: View {
             Tab("Chat", systemImage: "bubble.left", value: AppTab.chat) {
                 ChatScreen(controller: controller)
                     .modifier(TabRoom(shows: !typing && !controller.hasConversation))
-            }
-            Tab("Code", systemImage: "chevron.left.forwardslash.chevron.right", value: AppTab.coding) {
-                ProjectsScreen()
-                    .modifier(TabRoom())
-            }
-            Tab("Projects", systemImage: "curlybraces", value: AppTab.projects) {
-                ProjectsScreen()
-                    .modifier(TabRoom())
             }
             Tab("Calendar", systemImage: "calendar", value: AppTab.calendar) {
                 CalendarScreen()
