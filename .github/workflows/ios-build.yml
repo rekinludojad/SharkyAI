@@ -29,7 +29,7 @@ jobs:
       - name: Select Xcode with Foundation Models support
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '27.2'
+          xcode-version: '26.6.0'
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
@@ -69,7 +69,7 @@ jobs:
       - name: Select Appwright toolchain Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '27.2'
+          xcode-version: '26.6.0'
       - name: Run EditRunKit tests
         working-directory: Vendor/Appwright/host/EditRunKit
         run: swift test
