@@ -16,15 +16,12 @@ if [[ ! -d "$SOURCE" ]]; then
 fi
 
 mkdir -p "$DEST"
-for version in 27.2 27.3; do
-  for suffix in "" "-testing"; do
-    file="iphoneos-"$version$suffix".json"
-    [[ -s "$SOURCE/$file" ]] || {
-      echo "Required SDK index is missing or empty: $SOURCE/$file" >&2
-      exit 1
-    }
-    install -m 0644 "$SOURCE/$file" "$DEST/$file"
-  done
+for file in iphoneos-27.2.json iphoneos-27.3.json iphoneos-27.3-testing.json; do
+  [[ -s "$SOURCE/$file" ]] || {
+    echo "Required SDK index is missing or empty: $SOURCE/$file" >&2
+    exit 1
+  }
+  install -m 0644 "$SOURCE/$file" "$DEST/$file"
 done
 
 echo "Staged pinned Appwright iOS SDK indexes in $DEST"
