@@ -28,5 +28,13 @@ grep -Fq 'product: EditRunKit' "$ROOT/project.yml"
 grep -Fq 'product: AgentKit' "$ROOT/project.yml"
 grep -Fq 'path: Vendor/Appwright/third-party-licenses' "$ROOT/project.yml"
 grep -Fq 'path: Vendor/Appwright/vendor/LiveContainer/LICENSES' "$ROOT/project.yml"
+grep -Fq 'Stage Appwright SDK indexes' "$ROOT/project.yml"
 
-echo "Appwright source pin, reusable package linkage, and license inventory verified."
+STAGED="$(mktemp -d)"
+trap 'rm -rf "$STAGED"' EXIT
+"$ROOT/scripts/stage-appwright-sdk-indexes.sh" "$STAGED"
+for file in iphoneos-27.2.json iphoneos-27.2-testing.json iphoneos-27.3.json iphoneos-27.3-testing.json; do
+  cmp "$SUBMODULE/scripts/sdk-index/$file" "$STAGED/SDKIndex/$file"
+done
+
+echo "Appwright source pin, license inventory, and bundled SDK indexes verified."
