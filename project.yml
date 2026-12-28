@@ -1,0 +1,37 @@
+name: Sharky
+options:
+  bundleIdPrefix: app.sharky
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  defaultSourceDirectoryType: syncedFolder
+settings:
+  base:
+    PRODUCT_BUNDLE_IDENTIFIER: app.sharky.ios
+    PRODUCT_NAME: Sharky
+    INFOPLIST_KEY_CFBundleDisplayName: Sharky
+    INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    TARGETED_DEVICE_FAMILY: 1
+    SUPPORTS_MACCATALYST: NO
+    ENABLE_PREVIEWS: YES
+targets:
+  Sharky:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sharky
+    settings:
+      base:
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+schemes:
+  Sharky:
+    build:
+      targets:
+        Sharky: all
+    run:
+      config: Debug
