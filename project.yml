@@ -1,0 +1,186 @@
+name: SharkyAI
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: en
+  settingPresets: none
+  createIntermediateGroups: true
+  defaultSourceDirectoryType: syncedFolder
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    ALWAYS_SEARCH_USER_PATHS: NO
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+    CLANG_ANALYZER_NONNULL: YES
+    CLANG_CXX_LANGUAGE_STANDARD: gnu++20
+    CLANG_ENABLE_MODULES: YES
+    CLANG_ENABLE_OBJC_ARC: YES
+    COPY_PHASE_STRIP: NO
+    ENABLE_STRICT_OBJC_MSGSEND: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    GCC_C_LANGUAGE_STANDARD: gnu17
+    GCC_NO_COMMON_BLOCKS: YES
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    MTL_FAST_MATH: YES
+    SDKROOT: iphoneos
+  configs:
+    Debug:
+      DEBUG_INFORMATION_FORMAT: dwarf
+      ENABLE_TESTABILITY: YES
+      GCC_DYNAMIC_NO_PIC: NO
+      GCC_OPTIMIZATION_LEVEL: 0
+      GCC_PREPROCESSOR_DEFINITIONS:
+        - DEBUG=1
+        - $(inherited)
+      MTL_ENABLE_DEBUG_INFO: INCLUDE_SOURCE
+      ONLY_ACTIVE_ARCH: YES
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG $(inherited)
+      SWIFT_OPTIMIZATION_LEVEL: -Onone
+    Release:
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+      ENABLE_NS_ASSERTIONS: NO
+      MTL_ENABLE_DEBUG_INFO: NO
+      SWIFT_COMPILATION_MODE: wholemodule
+      VALIDATE_PRODUCT: YES
+targets:
+  SharkyAI:
+    type: application
+    platform: iOS
+    sources:
+      - path: SharkyAI
+      - path: Rewrite
+    postBuildScripts:
+      - name: Embed text engine bundle
+        basedOnDependencyAnalysis: false
+        shell: /bin/sh
+        script: |
+          licenses="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Licenses"
+          mkdir -p "$licenses"
+          cp "$SRCROOT/docs/licenses/LFM-Open-License-v1.0.txt" "$SRCROOT/docs/licenses/NOTICE-LFM3.txt" "$SRCROOT/docs/licenses/llama.cpp-LICENSE.txt" "$licenses/"
+          cp "$SRCROOT/docs/licenses/Granite-LICENSE.txt" "$SRCROOT/docs/licenses/NOTICE-Granite.txt" "$licenses/"
+          meaning="$SRCROOT/Convert/bundles/granite-embed-app"
+          if [ -f "$meaning/manifest.json" ]; then
+            rsync -a --delete "$meaning/" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/granite-embed-app/"
+          elif [ "$CONFIGURATION" = "Release" ]; then
+            echo "error: missing $meaning"
+            exit 1
+          fi
+          source="$SRCROOT/Convert/bundles/lfm3-lut8-step-app"
+          target="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/lfm3-lut8-step-app"
+          if [ "$CONFIGURATION" != "Release" ] && [ "$SHARKYAI_EMBED_BUNDLE" != "YES" ]; then
+            rm -rf "$target"
+            exit 0
+          fi
+          if [ ! -f "$source/manifest.json" ]; then
+            echo "error: missing $source"
+            exit 1
+          fi
+          mkdir -p "$target"
+          rsync -a --delete "$source/" "$target/"
+    dependencies:
+      - target: SharkyAIKeyboard
+      - framework: Vendor/llama.xcframework
+        embed: true
+    settings:
+      base:
+          ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: Config/SharkyAI.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        ENABLE_PREVIEWS: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Config/SharkyAI-Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Sharky AI
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_NSFaceIDUsageDescription: SharkyAI uses Face ID to keep your chats locked.
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: SharkyAI shows your events and free time on this iPhone. Your calendar never leaves the device.
+        INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: SharkyAI reads and adds reminders when you ask in a chat. Your reminders never leave the device.
+        INFOPLIST_KEY_NSContactsUsageDescription: SharkyAI finds a contact when you name a person in a chat. Your contacts never leave the device.
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        LD_RUNPATH_SEARCH_PATHS:
+          - $(inherited)
+          - "@executable_path/Frameworks"
+        PRODUCT_BUNDLE_IDENTIFIER: $(SHARKYAI_BUNDLE_PREFIX)
+        PRODUCT_NAME: $(TARGET_NAME)
+        SUPPORTED_PLATFORMS: iphoneos iphonesimulator
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_EMIT_LOC_STRINGS: YES
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: 1
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+  SharkyAIKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SharkyAIKeyboard
+      - path: Rewrite
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Config/SharkyAIKeyboard.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Config/SharkyAIKeyboard-Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Sharky AI
+        LD_RUNPATH_SEARCH_PATHS:
+          - $(inherited)
+          - "@executable_path/Frameworks"
+          - "@executable_path/../../Frameworks"
+        PRODUCT_BUNDLE_IDENTIFIER: $(SHARKYAI_BUNDLE_PREFIX).keyboard
+        PRODUCT_NAME: $(TARGET_NAME)
+        SKIP_INSTALL: YES
+        SUPPORTED_PLATFORMS: iphoneos iphonesimulator
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_EMIT_LOC_STRINGS: YES
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: 1
+  SharkyAITests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SharkyAITests
+    dependencies:
+      - target: SharkyAI
+    settings:
+      base:
+        BUNDLE_LOADER: $(TEST_HOST)
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(SHARKYAI_BUNDLE_PREFIX).tests
+        PRODUCT_NAME: $(TARGET_NAME)
+        SUPPORTED_PLATFORMS: iphoneos iphonesimulator
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: 1
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/SharkyAI.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SharkyAI
+schemes:
+  SharkyAI:
+    build:
+      targets:
+        SharkyAI: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - SharkyAITests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
