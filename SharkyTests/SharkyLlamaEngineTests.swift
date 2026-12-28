@@ -53,4 +53,67 @@ final class SharkyLlamaEngineTests: XCTestCase {
             0
         )
     }
+
+    func testContextNeverExceedsTheModelTrainedLimit() {
+        let context = SharkyLlamaEngine.recommendedContextTokens(
+            trainedContextLimit: 8_192,
+            embeddingDimension: 1_536,
+            layerCount: 28,
+            attentionHeadCount: 12,
+            keyValueHeadCount: 2,
+            physicalMemoryBytes: 16 * 1_024 * 1_024 * 1_024
+        )
+
+        XCTAssertEqual(context, 8_192)
+    }
+
+    func testContextAdaptsToAvailableDeviceMemory() {
+        let context = SharkyLlamaEngine.recommendedContextTokens(
+            trainedContextLimit: 32_768,
+            embeddingDimension: 1_536,
+            layerCount: 28,
+            attentionHeadCount: 12,
+            keyValueHeadCount: 2,
+            physicalMemoryBytes: 1 * 1_024 * 1_024 * 1_024
+        )
+
+        XCTAssertGreaterThan(context, 0)
+        XCTAssertLessThan(context, 32_768)
+        XCTAssertEqual(context % 512, 0)
+    }
+
+    func testGroupedQueryModelsUseTheirSmallerKVCacheShape() {
+        let groupedQuery = SharkyLlamaEngine.recommendedContextTokens(
+            trainedContextLimit: 32_768,
+            embeddingDimension: 1_536,
+            layerCount: 28,
+            attentionHeadCount: 12,
+            keyValueHeadCount: 2,
+            physicalMemoryBytes: 4 * 1_024 * 1_024 * 1_024
+        )
+        let multiHeadKV = SharkyLlamaEngine.recommendedContextTokens(
+            trainedContextLimit: 32_768,
+            embeddingDimension: 1_536,
+            layerCount: 28,
+            attentionHeadCount: 12,
+            keyValueHeadCount: 12,
+            physicalMemoryBytes: 4 * 1_024 * 1_024 * 1_024
+        )
+
+        XCTAssertGreaterThan(groupedQuery, multiHeadKV)
+    }
+
+    func testMissingModelShapeUsesConservativeFallback() {
+        XCTAssertEqual(
+            SharkyLlamaEngine.recommendedContextTokens(
+                trainedContextLimit: 32_768,
+                embeddingDimension: 0,
+                layerCount: 0,
+                attentionHeadCount: 0,
+                keyValueHeadCount: 0,
+                physicalMemoryBytes: 8 * 1_024 * 1_024 * 1_024
+            ),
+            4_096
+        )
+    }
 }
