@@ -54,6 +54,8 @@ targets:
         product: EditRunKit
       - package: AgentKit
         product: AgentKit
+      - package: AgentKit
+        product: AgentKitUI
     settings:
       base:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
