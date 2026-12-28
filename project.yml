@@ -55,6 +55,11 @@ targets:
       - path: Vendor/Appwright/host/Sources/Memory.swift
       - path: Vendor/Appwright/host/Sources/SpawnProbe.swift
       - path: Vendor/Appwright/host/Sources/ToolchainLock.swift
+      - path: Vendor/Appwright/host/Sources/Runtime/LCRuntimeHost.m
+      - path: Vendor/Appwright/host/Sources/Runtime/LCRuntimeHost.h
+      - path: Vendor/Appwright/host/Sources/Runtime/LCRuntime-Bridging.h
+      - path: Vendor/Appwright/host/Sources/Runtime/GuestLaunchLog.swift
+      - path: Vendor/Appwright/host/Sources/Runtime/GuestNotifyWatch.swift
     dependencies:
       - package: LlamaSwiftPackage
         product: LlamaSwift
@@ -67,10 +72,52 @@ targets:
       - framework: Vendor/Appwright/work/dist/ToolchainKit.xcframework
         embed: false
       - sdk: IOKit.framework
+      - framework: Vendor/Appwright/vendor/LiveContainer/Dependencies/OpenSSL.xcframework
+        embed: true
+      - target: LiveContainerShared
+      - target: ZSign
+        link: false
+        embed: true
+        copy:
+          destination: frameworks
+      - target: LiveProcess
+    info:
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: app.sharky.ios
+            CFBundleURLSchemes: [sharky]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: PKCS12 Certificate
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.rsa.pkcs-12]
+        NSCameraUsageDescription: Apps you build in Sharky can use the camera when they ask.
+        NSMicrophoneUsageDescription: Apps you build in Sharky can use the microphone when they ask.
+        NSPhotoLibraryUsageDescription: Apps you build in Sharky can use your photo library when they ask.
+        NSPhotoLibraryAddUsageDescription: Apps you build in Sharky can add to your photo library when they ask.
+        NSLocationWhenInUseUsageDescription: Apps you build in Sharky can use your location while they are open, when they ask.
+        NSSpeechRecognitionUsageDescription: Apps you build in Sharky can use speech recognition when they ask.
+        NSBluetoothAlwaysUsageDescription: Apps you build in Sharky can use Bluetooth to talk to nearby devices when they ask.
+        NSContactsUsageDescription: Apps you build in Sharky can read your contacts when they ask.
+        NSCalendarsFullAccessUsageDescription: Apps you build in Sharky can read and change your calendar events when they ask.
+        NSCalendarsWriteOnlyAccessUsageDescription: Apps you build in Sharky can add events to your calendar when they ask.
+        NSRemindersFullAccessUsageDescription: Apps you build in Sharky can read and change your reminders when they ask.
+        NSFaceIDUsageDescription: Apps you build in Sharky can use Face ID to confirm it is you when they ask.
+        NSMotionUsageDescription: Apps you build in Sharky can use your device's motion data when they ask.
+        NSLocalNetworkUsageDescription: Apps you build in Sharky can connect to devices on your local network when you allow it.
     settings:
       base:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        SWIFT_OBJC_BRIDGING_HEADER: Vendor/Appwright/host/Sources/Runtime/LCRuntime-Bridging.h
+        LC_ROOT: $(SRCROOT)/Vendor/Appwright/vendor/LiveContainer
+        LC_HEADER_SEARCH_PATHS: >-
+          $(LC_ROOT)/LiveContainer $(LC_ROOT)/LiveContainer/Tweaks $(LC_ROOT)/litehook/src
+          $(LC_ROOT)/litehook/external/include $(LC_ROOT)/LiveContainerSwiftUI/Utilities
+          $(LC_ROOT)/LiveContainerSwiftUI/Models $(LC_ROOT)/LiveContainerSwiftUI/MultitaskSupport
+          $(SRCROOT)/Vendor/Appwright/host/EditRunKit/Sources/GuestCapture/include
+          $(SRCROOT)/Vendor/Appwright/host/GuestShot $(SRCROOT)/Vendor/Appwright/host/GuestNotify
+        HEADER_SEARCH_PATHS: $(inherited) $(LC_HEADER_SEARCH_PATHS)
         OTHER_LDFLAGS: ["-lc++"]
         CLANG_CXX_LANGUAGE_STANDARD: gnu++20
     entitlements:
@@ -99,6 +146,107 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.sharky.ios.tests
         PRODUCT_NAME: SharkyTests
         GENERATE_INFOPLIST_FILE: YES
+
+
+  LiveContainerShared:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Vendor/Appwright/vendor/LiveContainer/LiveContainer
+        headerVisibility: project
+      - path: Vendor/Appwright/vendor/LiveContainer/litehook/src
+        headerVisibility: project
+      - path: Vendor/Appwright/vendor/LiveContainer/litehook/external/include
+        headerVisibility: project
+      - path: Vendor/Appwright/host/EditRunKit/Sources/GuestCapture
+        headerVisibility: project
+      - path: Vendor/Appwright/host/GuestShot
+        headerVisibility: project
+      - path: Vendor/Appwright/host/GuestNotify
+        headerVisibility: project
+      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Models/LCAppInfo.h
+      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Models/LCAppInfo.m
+      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Utilities/LCUtils.h
+      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Utilities/LCUtils.m
+      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h
+      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m
+      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/UIKitHooks.m
+      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/UIKitPrivate+MultitaskSupport.h
+      - Vendor/Appwright/vendor/LiveContainer/Shim
+    dependencies:
+      - sdk: Security.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.sharky.ios.LiveContainerShared
+        PRODUCT_NAME: LiveContainerShared
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+        OTHER_CFLAGS: ["-fcommon"]
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CLANG_CXX_LANGUAGE_STANDARD: gnu++20
+        HEADER_SEARCH_PATHS: $(inherited) $(LC_HEADER_SEARCH_PATHS)
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks"]
+
+  ZSign:
+    type: library.dynamic
+    platform: iOS
+    sources:
+      - path: Vendor/Appwright/vendor/LiveContainer/ZSign
+    dependencies:
+      - framework: Vendor/Appwright/vendor/LiveContainer/Dependencies/OpenSSL.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_NAME: ZSign
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+        EXECUTABLE_PREFIX: ""
+        CLANG_CXX_LANGUAGE_STANDARD: gnu++20
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks"]
+
+  LiveProcess:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Vendor/Appwright/vendor/LiveContainer/LiveProcess
+      - Vendor/Appwright/host/LiveProcess/InfoPlist.xcstrings
+    dependencies:
+      - target: LiveContainerShared
+        embed: false
+    info:
+      properties:
+        CFBundleDisplayName: LiveProcess
+        CFBundleURLTypes:
+          - CFBundleURLName: app.sharky.ios.liveprocess
+            CFBundleURLSchemes: [liveprocess]
+        NSExtension:
+          NSExtensionAttributes:
+            NSExtensionActivationRule: FALSEPREDICATE
+          NSExtensionContextClass: NSExtensionContext
+          NSExtensionContextHostClass: NSExtensionContext
+          NSExtensionPointIdentifier: com.apple.ar.viewer
+          NSExtensionPrincipalClass: LiveProcessHandler
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        XPCService:
+          ServiceType: Application
+          _MultipleInstances: true
+          _ProcessType: App
+    entitlements:
+      path: Vendor/Appwright/host/LiveProcess/LiveProcess.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.sharky.ios.LiveProcess
+        PRODUCT_NAME: LiveProcess
+        EXECUTABLE_NAME: LiveProcess
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+        GENERATE_INFOPLIST_FILE: YES
+        DEAD_CODE_STRIPPING: NO
+        ENABLE_DEBUG_DYLIB: NO
+        HEADER_SEARCH_PATHS: $(inherited) $(LC_HEADER_SEARCH_PATHS)
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"]
 
 schemes:
   Sharky:
