@@ -16,6 +16,11 @@ struct SharkyWorkspaceView: View {
     @State private var newProjectName = ""
     @State private var selectedTemplate: ProjectTemplate = .blank
     @State private var managedProjects: [Project] = []
+    @State private var isCreatingManagedFile = false
+    @State private var newManagedFileName = "NewFile.swift"
+    @State private var renameTarget: SharkyProjectFile?
+    @State private var renameManagedFileName = ""
+    @State private var deleteTarget: SharkyProjectFile?
     @State private var hasSecurityScopedAccess = false
     @State private var isSaving = false
     @State private var showDiscardConfirmation = false
@@ -31,6 +36,15 @@ struct SharkyWorkspaceView: View {
 
     private var store: SharkyWorkspaceStore? {
         project.map(SharkyWorkspaceStore.init(project:))
+    }
+
+    private var appwrightLibrary: AppwrightProjectLibrary? {
+        guard let project else { return nil }
+        return AppwrightProjectLibrary.locate(at: project.rootURL)
+    }
+
+    private var canManageAppwrightFiles: Bool {
+        appwrightLibrary != nil && directoryURLs.isEmpty
     }
 
     private var hasUnsavedChanges: Bool {
@@ -80,6 +94,16 @@ struct SharkyWorkspaceView: View {
                 }
             }
             .sheet(isPresented: $isCreatingAppwrightProject) { newAppwrightProjectSheet }
+            .sheet(isPresented: $isCreatingManagedFile) {
+                AppwrightFileNameSheet(title: "New Swift file", fileName: $newManagedFileName, actionTitle: "Create") {
+                    createManagedFile()
+                }
+            }
+            .sheet(item: $renameTarget) { file in
+                AppwrightFileNameSheet(title: "Rename Swift file", fileName: $renameManagedFileName, actionTitle: "Rename") {
+                    renameManagedFile(file, to: renameManagedFileName)
+                }
+            }
             .fileImporter(
                 isPresented: $isImporting,
                 allowedContentTypes: [.folder],
@@ -394,7 +418,7 @@ struct SharkyWorkspaceView: View {
                 projectAgentPanel
             }
 
-            Section("Files") {
+            Section {
                 if files.isEmpty {
                     ContentUnavailableView("No files", systemImage: "doc", description: Text("This project folder is empty."))
                 } else {
@@ -410,6 +434,31 @@ struct SharkyWorkspaceView: View {
                             Label(file.name, systemImage: file.isDirectory ? "folder" : icon(for: file.fileExtension))
                                 .foregroundStyle(.primary)
                         }
+                        .contextMenu {
+                            if canManageAppwrightFiles && !file.isDirectory && file.fileExtension == "swift" {
+                                Button("Rename", systemImage: "pencil") {
+                                    renameManagedFileName = file.name
+                                    renameTarget = file
+                                }
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    deleteTarget = file
+                                }
+                            }
+                        }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text("Files")
+                    Spacer()
+                    if canManageAppwrightFiles {
+                        Button {
+                            newManagedFileName = "NewFile.swift"
+                            isCreatingManagedFile = true
+                        } label: {
+                            Label("Add Swift file", systemImage: "plus")
+                        }
+                        .font(.caption.weight(.semibold))
                     }
                 }
             }
@@ -417,6 +466,72 @@ struct SharkyWorkspaceView: View {
         .scrollContentBackground(.hidden)
         .background(SharkyTheme.background)
         .task { refreshFiles() }
+        .confirmationDialog(
+            "Delete this Swift file?",
+            isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let target = deleteTarget {
+                Button("Delete \(target.name)", role: .destructive) { deleteManagedFile(target) }
+            }
+            Button("Cancel", role: .cancel) { deleteTarget = nil }
+        } message: {
+            Text("The file will be removed from this project and its Appwright manifest.")
+        }
+    }
+
+
+    private func createManagedFile() {
+        let name = newManagedFileName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.count > 6, name.lowercased().hasSuffix(".swift"), !name.contains("/"), !name.contains("\\") else {
+            errorMessage = "Use a simple file name ending in .swift."
+            return
+        }
+        guard let project, let library = appwrightLibrary else {
+            errorMessage = "This folder is not a managed Appwright project."
+            return
+        }
+        do {
+            try library.addFile(name, to: project.id)
+            isCreatingManagedFile = false
+            refreshFiles()
+            if let created = files.first(where: { $0.name == name }) { open(created) }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func renameManagedFile(_ file: SharkyProjectFile, to proposedName: String) {
+        let name = proposedName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.count > 6, name.lowercased().hasSuffix(".swift"), !name.contains("/"), !name.contains("\\") else {
+            errorMessage = "Use a simple file name ending in .swift."
+            return
+        }
+        guard let project, let library = appwrightLibrary else {
+            errorMessage = "This folder is not a managed Appwright project."
+            return
+        }
+        do {
+            try library.renameFile(file.name, to: name, in: project.id)
+            renameTarget = nil
+            refreshFiles()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func deleteManagedFile(_ file: SharkyProjectFile) {
+        defer { deleteTarget = nil }
+        guard let project, let library = appwrightLibrary else {
+            errorMessage = "This folder is not a managed Appwright project."
+            return
+        }
+        do {
+            try library.deleteFile(file.name, from: project.id)
+            refreshFiles()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private var projectAgentPanel: some View {
@@ -899,5 +1014,50 @@ struct SharkyWorkspaceView: View {
         case "png", "jpg", "jpeg", "heic", "svg": "photo"
         default: "doc.text"
         }
+    }
+}
+
+
+private struct AppwrightFileNameSheet: View {
+    let title: String
+    @Binding var fileName: String
+    let actionTitle: String
+    let onSave: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private var isValid: Bool {
+        let value = fileName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.count > 6 && value.lowercased().hasSuffix(".swift") && !value.contains("/") && !value.contains("\\")
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("File name") {
+                    TextField("NewFile.swift", text: $fileName)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.system(.body, design: .monospaced))
+                }
+                Section {
+                    Label("Appwright keeps this file in the project's source list.", systemImage: "checkmark.shield")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(actionTitle) { onSave() }
+                        .disabled(!isValid)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .presentationDetents([.medium])
     }
 }
