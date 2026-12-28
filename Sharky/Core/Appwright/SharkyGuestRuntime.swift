@@ -18,7 +18,7 @@ struct SharkyGuestLaunchSpec: Sendable {
 }
 
 enum SharkyGuestEvent: Sendable {
-    case started(Int32)
+    case started(pid: Int32)
     case firstScene
     case failed(String)
     case exited
@@ -227,7 +227,7 @@ private struct SharkyKeychainItems: KeychainItems {
         let status: OSStatus
         init(_ status: OSStatus) { self.status = status }
         var errorDescription: String? {
-            SecCopyErrorMessageString(status, nil) as String? ?? "Keychain error ((status))."
+            SecCopyErrorMessageString(status, nil) as String? ?? "Keychain error (\(status))."
         }
     }
 }
