@@ -33,6 +33,9 @@ enum ProjectWorkspaceError: LocalizedError {
     case missingFile
     case unsafeEdit
     case noChanges
+    case emptyProject
+    case projectTooLarge
+    case tooManyFiles
 
     var errorDescription: String? {
         switch self {
@@ -45,6 +48,9 @@ enum ProjectWorkspaceError: LocalizedError {
         case .missingFile: "The selected file no longer exists."
         case .unsafeEdit: "The proposed edit no longer matches the file exactly. Nothing was changed."
         case .noChanges: "The agent did not propose any file changes."
+        case .emptyProject: "The selected folder contains no importable text files."
+        case .projectTooLarge: "The import exceeds the 40 MB project limit."
+        case .tooManyFiles: "The project contains more than 5,000 files."
         }
     }
 }
@@ -115,7 +121,16 @@ final class ProjectWorkspace {
         let name = Self.safeName(sourceURL.deletingPathExtension().lastPathComponent)
         guard !name.isEmpty else { throw ProjectWorkspaceError.invalidName }
         let destination = uniqueURL(named: name)
-        try fileManager.copyItem(at: sourceURL, to: destination)
+        try fileManager.createDirectory(at: destination, withIntermediateDirectories: true)
+        do {
+            var bytes = 0
+            var count = 0
+            try copyDirectory(sourceURL, to: destination, bytes: &bytes, count: &count)
+            guard count > 0 else { throw ProjectWorkspaceError.emptyProject }
+        } catch {
+            try? fileManager.removeItem(at: destination)
+            throw error
+        }
 
         let project = ProjectReference(id: destination.lastPathComponent, name: destination.lastPathComponent, url: destination, modifiedAt: .now)
         reload()
@@ -127,7 +142,7 @@ final class ProjectWorkspace {
         guard let enumerator = fileManager.enumerator(at: project.url, includingPropertiesForKeys: keys, options: []) else {
             return []
         }
-        let ignored: Set<String> = [".git", ".build", ".sharkyai", "DerivedData", "node_modules", "Pods", "build", "Vendor", ".DS_Store"]
+        let ignored: Set<String> = [".git", ".build", ".sharkyai", "DerivedData", "node_modules", "Pods", "Carthage", "build", "Vendor", "dist", "coverage", ".next", ".DS_Store"]
         var result: [ProjectFile] = []
 
         while let url = enumerator.nextObject() as? URL {
@@ -138,6 +153,8 @@ final class ProjectWorkspace {
             }
             guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isSymbolicLink != true else { continue }
             if values.isDirectory == true { continue }
+            guard (values.fileSize ?? 0) <= 512_000,
+                  Self.textExtensions.contains(url.pathExtension.lowercased()) else { continue }
             let relative = String(url.path.dropFirst(project.url.path.count + 1))
             guard !relative.isEmpty else { continue }
             result.append(ProjectFile(relativePath: relative, url: url, size: values.fileSize ?? 0, modifiedAt: values.contentModificationDate ?? .distantPast))
@@ -159,6 +176,7 @@ final class ProjectWorkspace {
     func writeText(_ text: String, to relativePath: String, in project: ProjectReference) throws {
         let url = try safeURL(relativePath, in: project)
         guard fileManager.fileExists(atPath: url.path) else { throw ProjectWorkspaceError.missingFile }
+        guard text.utf8.count <= 512_000 else { throw ProjectWorkspaceError.fileTooLarge }
         try Data(text.utf8).write(to: url, options: .atomic)
         reload()
     }
@@ -181,6 +199,7 @@ final class ProjectWorkspace {
     @discardableResult
     func apply(_ proposal: CodingEditProposal, to project: ProjectReference) throws -> Int {
         guard !proposal.changes.isEmpty else { throw ProjectWorkspaceError.noChanges }
+        guard proposal.changes.count <= 12 else { throw ProjectWorkspaceError.unsafeEdit }
 
         struct PreparedEdit {
             let path: String
@@ -198,6 +217,7 @@ final class ProjectWorkspace {
             let original = try readText(edit.path, in: project)
             let occurrences = original.components(separatedBy: edit.expectedText).count - 1
             guard occurrences == 1 else { throw ProjectWorkspaceError.unsafeEdit }
+            guard edit.replacementText.utf8.count <= 512_000 else { throw ProjectWorkspaceError.fileTooLarge }
             let updated = original.replacingOccurrences(of: edit.expectedText, with: edit.replacementText)
             prepared.append(PreparedEdit(path: edit.path, url: url, original: original, updated: updated))
         }
@@ -248,6 +268,39 @@ final class ProjectWorkspace {
             }
         }
         return url
+    }
+
+    private static let textExtensions: Set<String> = [
+        "swift", "yml", "yaml", "json", "plist", "xcconfig", "xcstrings", "xcprivacy",
+        "entitlements", "md", "txt", "py", "sh", "metal", "toml", "xml", "strings", "csv"
+    ]
+
+    private func copyDirectory(_ source: URL, to destination: URL, bytes: inout Int, count: inout Int) throws {
+        let ignored: Set<String> = [
+            ".git", ".build", ".swiftpm", "DerivedData", "node_modules", "Pods",
+            "Carthage", "build", "Vendor", "dist", "coverage", ".next", ".DS_Store"
+        ]
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
+        for child in try fileManager.contentsOfDirectory(at: source, includingPropertiesForKeys: keys, options: []) {
+            let name = child.lastPathComponent
+            if ignored.contains(name) { continue }
+            let values = try child.resourceValues(forKeys: Set(keys))
+            guard values.isSymbolicLink != true else { continue }
+            let target = destination.appendingPathComponent(name)
+            if values.isDirectory == true {
+                try fileManager.createDirectory(at: target, withIntermediateDirectories: true)
+                try copyDirectory(child, to: target, bytes: &bytes, count: &count)
+            } else if values.isRegularFile == true,
+                      Self.textExtensions.contains(child.pathExtension.lowercased()) {
+                let size = values.fileSize ?? 0
+                guard size <= 512_000 else { continue }
+                bytes += size
+                guard bytes <= 40 * 1_024 * 1_024 else { throw ProjectWorkspaceError.projectTooLarge }
+                try fileManager.copyItem(at: child, to: target)
+                count += 1
+                guard count <= 5_000 else { throw ProjectWorkspaceError.tooManyFiles }
+            }
+        }
     }
 
     private func uniqueURL(named name: String) -> URL {
