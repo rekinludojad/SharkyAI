@@ -7,6 +7,7 @@ struct CodingWorkspaceScreen: View {
     @State private var engine = AppleCodingAgentEngine()
     @State private var prompt = ""
     @State private var proposal: CodingEditDraft?
+    @State private var proposalPath: String?
     @State private var isGenerating = false
     @State private var isImporting = false
     @State private var errorMessage: String?
@@ -32,6 +33,7 @@ struct CodingWorkspaceScreen: View {
                                 Button {
                                     store.selectProject(project)
                                     proposal = nil
+                                    proposalPath = nil
                                 } label: {
                                     if project.id == store.selectedProjectID {
                                         Label(project.name, systemImage: "checkmark")
@@ -231,16 +233,18 @@ struct CodingWorkspaceScreen: View {
         defer { isGenerating = false }
         do {
             proposal = try await engine.propose(instruction: prompt, path: path, source: store.content)
+            proposalPath = path
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
     private func applyProposal() {
-        guard let proposal else { return }
+        guard let proposal, let proposalPath else { return }
         do {
-            try store.accept(proposal)
+            try store.accept(proposal, for: proposalPath)
             self.proposal = nil
+            self.proposalPath = nil
             prompt = ""
         } catch {
             errorMessage = error.localizedDescription
