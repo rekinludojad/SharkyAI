@@ -489,6 +489,43 @@ struct SharkyWorkspaceView: View {
                                     Text("\(change.originalContent.split(separator: "\n", omittingEmptySubsequences: false).count) → \(change.proposedContent.split(separator: "\n", omittingEmptySubsequences: false).count) lines")
                                         .font(.system(size: 9, design: .monospaced))
                                         .foregroundStyle(SharkyTheme.secondary)
+                                    DisclosureGroup {
+                                        let diff = SharkyDiffEngine.compare(
+                                            original: change.originalContent,
+                                            proposed: change.proposedContent
+                                        )
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            HStack(spacing: 10) {
+                                                Text("+\(diff.additions)").foregroundStyle(SharkyTheme.mint)
+                                                Text("-\(diff.deletions)").foregroundStyle(SharkyTheme.warning)
+                                                if diff.usedCoarseFallback {
+                                                    Text("COMPACT PREVIEW").foregroundStyle(SharkyTheme.secondary)
+                                                }
+                                            }
+                                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                            ForEach(diff.lines) { line in
+                                                HStack(alignment: .top, spacing: 7) {
+                                                    Text(line.kind == .addition ? "+" : line.kind == .removal ? "−" : " ")
+                                                        .frame(width: 9, alignment: .center)
+                                                    Text(line.text.isEmpty ? " " : line.text)
+                                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                                        .textSelection(.enabled)
+                                                }
+                                                .font(.system(size: 9, design: .monospaced))
+                                                .foregroundStyle(
+                                                    line.kind == .addition ? SharkyTheme.mint :
+                                                    line.kind == .removal ? SharkyTheme.warning :
+                                                    SharkyTheme.secondary
+                                                )
+                                            }
+                                        }
+                                        .padding(.top, 6)
+                                    } label: {
+                                        Text("Review line changes")
+                                            .font(.system(size: 9, weight: .medium))
+                                            .foregroundStyle(SharkyTheme.accent)
+                                    }
+                                    .tint(SharkyTheme.accent)
                                 }
                                 Spacer(minLength: 0)
                             }
