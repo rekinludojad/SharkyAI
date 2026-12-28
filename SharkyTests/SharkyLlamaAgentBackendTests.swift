@@ -41,6 +41,30 @@ final class SharkyLlamaAgentBackendTests: XCTestCase {
         XCTAssertEqual(response, .final("I found the issue and explained the fix."))
     }
 
+
+    func testPromptStaysWithinLocalContextBudgetAndKeepsLatestRequest() throws {
+        let messages = (0..<12).map { index in
+            AgentMessage(
+                role: .user,
+                content: [.text(index == 11
+                    ? String(repeating: "older context ", count: 300) + "LATEST_REQUEST_MARKER"
+                    : (index == 0 ? "OLD_CONTEXT_MARKER " : "") + String(repeating: "conversation ", count: 300))]
+            )
+        }
+
+        let prompt = SharkyLlamaAgentBackend.makePrompt(
+            system: String(repeating: "Zasady projektu i kontekst. ", count: 900),
+            messages: messages,
+            tools: [],
+            modelID: "qwen2.5-coder-1.5b-q4km"
+        )
+
+        XCTAssertLessThanOrEqual(prompt.utf8.count, SharkyLlamaAgentBackend.maxPromptUTF8Bytes)
+        XCTAssertTrue(prompt.contains("LATEST_REQUEST_MARKER"))
+        XCTAssertFalse(prompt.contains("OLD_CONTEXT_MARKER"))
+        XCTAssertFalse(prompt.contains("\\u{FFFD}"))
+    }
+
     func testPlainTextRemainsAFinalAnswer() {
         let response = SharkyLlamaAgentBackend.decodeResponse("The project needs a smaller view model.")
         XCTAssertEqual(response, .final("The project needs a smaller view model."))
