@@ -242,7 +242,12 @@ final class ProjectWorkspace {
             prepared.append(PreparedEdit(path: edit.path, url: url, original: original, updated: updated))
         }
 
-        let backupRoot = project.url.appendingPathComponent(".sharkyai/backups/\(UUID().uuidString)", isDirectory: true)
+        let backupBase = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? fileManager.temporaryDirectory
+        let backupRoot = backupBase
+            .appendingPathComponent("SharkyAI/Backups", isDirectory: true)
+            .appendingPathComponent(project.id, isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try fileManager.createDirectory(at: backupRoot, withIntermediateDirectories: true)
         for edit in prepared {
             let backupURL = backupRoot.appendingPathComponent(edit.path)
