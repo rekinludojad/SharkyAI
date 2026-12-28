@@ -896,7 +896,7 @@ struct SharkyWorkspaceView: View {
 
         do {
             let library = AppwrightProjectLibrary()
-            let ignoredWords: Set<String> = ["i", "want", "need", "to", "build", "create", "make", "an", "a", "app", "that", "for", "with", "please", "me", "my"]
+            let ignoredWords: Set<String> = ["i", "want", "need", "to", "build", "create", "make", "an", "a", "app", "that", "for", "with", "please", "me", "my", "zrób", "zrob", "stwórz", "stworz", "mi", "aplikację", "aplikacje", "aplikacja", "do", "na", "chcę", "chce", "proszę", "prosze", "dla", "żeby", "zeby"]
             let words = request.split { !$0.isLetter && !$0.isNumber }
                 .map { String($0) }
                 .filter { !ignoredWords.contains($0.lowercased()) }
