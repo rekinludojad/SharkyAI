@@ -217,7 +217,7 @@ final class ProjectWorkspace {
     }
 
     @discardableResult
-    func apply(_ proposal: CodingEditProposal, to project: ProjectReference) throws -> Int {
+    func apply(_ proposal: CodingEditProposal, to project: ProjectReference, allowedPaths: Set<String>) throws -> Int {
         guard !proposal.changes.isEmpty else { throw ProjectWorkspaceError.noChanges }
         guard proposal.changes.count <= 12 else { throw ProjectWorkspaceError.unsafeEdit }
 
@@ -232,7 +232,9 @@ final class ProjectWorkspace {
         var prepared: [PreparedEdit] = []
 
         for edit in proposal.changes {
-            guard seen.insert(edit.path).inserted, !edit.expectedText.isEmpty else { throw ProjectWorkspaceError.unsafeEdit }
+            guard allowedPaths.contains(edit.path),
+                  seen.insert(edit.path).inserted,
+                  !edit.expectedText.isEmpty else { throw ProjectWorkspaceError.unsafeEdit }
             let url = try safeURL(edit.path, in: project)
             let original = try readText(edit.path, in: project)
             let occurrences = original.components(separatedBy: edit.expectedText).count - 1
