@@ -74,9 +74,15 @@ final class ProjectWorkspace {
                 options: [.skipsHiddenFiles]
             )
             projects = urls.compactMap { url in
-                guard (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { return nil }
-                let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? nil
-                return ProjectReference(id: url.lastPathComponent, name: url.lastPathComponent, url: url, modifiedAt: date ?? .distantPast)
+                guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .contentModificationDateKey]),
+                      values.isDirectory == true
+                else { return nil }
+                return ProjectReference(
+                    id: url.lastPathComponent,
+                    name: url.lastPathComponent,
+                    url: url,
+                    modifiedAt: values.contentModificationDate ?? .distantPast
+                )
             }
             .sorted { $0.modifiedAt > $1.modifiedAt }
         } catch {
