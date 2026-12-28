@@ -59,6 +59,13 @@ jobs:
             -toolchain swift \
             CODE_SIGNING_ALLOWED=NO \
             build
+      - name: Verify bundled Appwright SDK indexes
+        run: |
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Sharky.app"
+          for index in iphoneos-27.2.json iphoneos-27.3.json iphoneos-27.3-testing.json; do
+            test -s "$APP_PATH/SDKIndex/$index"
+            cmp "Vendor/Appwright/scripts/sdk-index/$index" "$APP_PATH/SDKIndex/$index"
+          done
       - name: Upload unsigned iPhone app
         uses: actions/upload-artifact@v4
         with:
