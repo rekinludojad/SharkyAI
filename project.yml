@@ -218,6 +218,20 @@ targets:
     info:
       properties:
         CFBundleDisplayName: LiveProcess
+        NSCameraUsageDescription: Apps you build in Sharky can use the camera when they ask.
+        NSMicrophoneUsageDescription: Apps you build in Sharky can use the microphone when they ask.
+        NSPhotoLibraryUsageDescription: Apps you build in Sharky can use your photo library when they ask.
+        NSPhotoLibraryAddUsageDescription: Apps you build in Sharky can add to your photo library when they ask.
+        NSLocationWhenInUseUsageDescription: Apps you build in Sharky can use your location while they are open, when they ask.
+        NSSpeechRecognitionUsageDescription: Apps you build in Sharky can use speech recognition when they ask.
+        NSBluetoothAlwaysUsageDescription: Apps you build in Sharky can use Bluetooth to talk to nearby devices when they ask.
+        NSContactsUsageDescription: Apps you build in Sharky can read your contacts when they ask.
+        NSCalendarsFullAccessUsageDescription: Apps you build in Sharky can read and change your calendar events when they ask.
+        NSCalendarsWriteOnlyAccessUsageDescription: Apps you build in Sharky can add events to your calendar when they ask.
+        NSRemindersFullAccessUsageDescription: Apps you build in Sharky can read and change your reminders when they ask.
+        NSFaceIDUsageDescription: Apps you build in Sharky can use Face ID to confirm it is you when they ask.
+        NSMotionUsageDescription: Apps you build in Sharky can use your motion data when they ask.
+        NSLocalNetworkUsageDescription: Apps you build in Sharky can connect to devices on your local network when you allow it.
         CFBundleURLTypes:
           - CFBundleURLName: app.sharky.ios.liveprocess
             CFBundleURLSchemes: [liveprocess]
