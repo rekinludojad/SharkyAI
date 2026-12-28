@@ -5,6 +5,7 @@ import UIKit
 
 /// Creates Appwright's real iOS SDK installer from the pinned SDK indexes bundled by the Xcode build phase.
 /// Build locking remains unguarded until the Appwright compiler/build service is connected to Sharky.
+@MainActor
 enum SharkyAppwrightSDKLibrary {
     static func make() -> SDKLibrary {
         let catalog = SDKCatalog.Catalog.bundled
