@@ -348,6 +348,7 @@ private struct CodingAgentSheet: View {
     @State private var request = ""
     @State private var plan: CodingPlan?
     @State private var proposal: CodingEditProposal?
+    @State private var proposalPaths: Set<String> = []
     @State private var working = false
     @State private var confirmApply = false
     @State private var status: String?
@@ -493,6 +494,7 @@ private struct CodingAgentSheet: View {
         working = true
         status = nil
         proposal = nil
+        proposalPaths = []
         do {
             let sources = workspace.contextFiles(for: project, query: request)
             plan = try await engine.plan(task: request, project: project, sources: sources)
@@ -518,9 +520,10 @@ private struct CodingAgentSheet: View {
     private func applyProposal() {
         guard let proposal else { return }
         do {
-            let count = try workspace.apply(proposal, to: project)
+            let count = try workspace.apply(proposal, to: project, allowedPaths: proposalPaths)
             status = "Applied \(count) reviewed change(s). Backup copies are stored in Sharky AI's private app storage."
             self.proposal = nil
+            proposalPaths = []
         } catch {
             status = error.localizedDescription
         }
