@@ -21,7 +21,7 @@ struct SharkyAgentKitChatView: View {
     var body: some View {
         Group {
             if let session {
-                AgentChatView(model: session, features: [.undo]) {
+                AgentChatView(model: session, features: [.chatList, .undo]) {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Close") { dismiss() }
                     }
