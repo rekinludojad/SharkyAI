@@ -1,11 +1,19 @@
+import EditRunKit
 import SwiftUI
 
+@MainActor
 struct SharkyRootView: View {
     @State private var selectedTab: SharkyTab = .build
     @State private var prompt = ""
     @State private var pendingProjectPrompt: String?
     @State private var modelStore = SharkyModelStore()
     @State private var showAbout = false
+    @State private var showSDKSetup = false
+    @State private var sdkLibrary: SDKLibrary
+
+    init() {
+        _sdkLibrary = State(initialValue: SharkyAppwrightSDKLibrary.make())
+    }
 
     var body: some View {
         ZStack {
@@ -28,6 +36,7 @@ struct SharkyRootView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showAbout) { SharkyAboutView() }
+        .sheet(isPresented: $showSDKSetup) { SharkySDKSetupView(library: sdkLibrary) }
     }
 
     private var header: some View {
@@ -183,10 +192,29 @@ struct SharkyRootView: View {
                 }
             }
 
-            Text("Compiler, SDK installer and app runtime are still being wired in. No build or IPA export is enabled yet.")
+            Text("Compiler and guest runtime are still being integrated. Installing the Apple SDK prepares the next stage; it does not enable Build or export.")
                 .font(.system(size: 10))
                 .lineSpacing(3)
                 .foregroundStyle(SharkyTheme.secondary)
+
+            Button {
+                showSDKSetup = true
+            } label: {
+                HStack(spacing: 9) {
+                    Image(systemName: "arrow.down.to.line")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(sdkLibrary.isBuildAvailable ? "Manage installed iOS SDKs" : "Install iOS SDK on this iPhone")
+                        .font(.system(size: 11, weight: .semibold))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                }
+                .foregroundStyle(SharkyTheme.primary)
+                .padding(.horizontal, 12)
+                .frame(height: 40)
+                .background(SharkyTheme.elevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(SharkyPressStyle())
         }
         .padding(15)
         .background(SharkyTheme.surface, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
