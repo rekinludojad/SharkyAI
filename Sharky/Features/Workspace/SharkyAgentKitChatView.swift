@@ -1,7 +1,6 @@
 import AgentKit
 import AgentKitUI
 import SwiftUI
-import UIKit
 
 @MainActor
 struct SharkyAgentKitChatView: View {
@@ -69,7 +68,7 @@ struct SharkyAgentKitChatView: View {
         let policy = ToolPolicy(
             offered: [
                 "list_files", "read_file", "write_file", "edit_file", "delete_file",
-                "build", "set_app_icon", "rename_app", "set_build_setting",
+                "build", "rename_app", "set_build_setting",
                 "ask_user", "design_guide", "apple_docs", "write_asset",
                 "view_attachment", "add_to_app", "grep_files", "update_notes"
             ],
@@ -80,7 +79,7 @@ struct SharkyAgentKitChatView: View {
             store: library.store,
             projectID: projectID,
             builder: SharkyUnavailableBuildAdapter(),
-            isKnownSymbol: { symbol in UIImage(systemName: symbol) != nil },
+            isKnownSymbol: { _ in false },
             backend: { model in
                 if let installed = modelStore.installedModels.first(where: { $0.id == model.id }) {
                     return SharkyLlamaAgentBackend(modelURL: installed.url, modelID: model.id)
