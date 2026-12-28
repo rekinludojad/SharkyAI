@@ -223,7 +223,7 @@ struct SharkyWorkspaceView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(SharkyTheme.secondary)
             } else if let model = modelStore.selectedModel {
-                Text("Using (model.name) locally. Model output is a proposal and is never saved without your approval.")
+                Text("Using \(model.name) locally. Model output is a proposal and is never saved without your approval.")
                     .font(.system(size: 10))
                     .foregroundStyle(SharkyTheme.secondary)
             }
@@ -295,36 +295,29 @@ struct SharkyWorkspaceView: View {
                 """
                 let user = """
                 USER REQUEST:
-                (request)
+                \(request)
 
                 FILE PATH:
-                (file.url.path)
+                \(file.url.path)
 
                 CURRENT FILE:
                 <source_file>
-                (fileContents)
+                \(fileContents)
                 </source_file>
                 """
                 let prompt: String
                 if model.id.hasPrefix("qwen2.5") {
                     prompt = """
                     <|im_start|>system
-                    (system)
+                    \(system)
                     <|im_end|>
                     <|im_start|>user
-                    (user)
+                    \(user)
                     <|im_end|>
                     <|im_start|>assistant
                     """
                 } else {
-                    prompt = "SYSTEM:
-(system)
-
-USER:
-(user)
-
-ASSISTANT JSON:
-"
+                    prompt = "SYSTEM:\n\(system)\n\nUSER:\n\(user)\n\nASSISTANT JSON:\n"
                 }
 
                 let output = try await SharkyLlamaEngine().generate(
