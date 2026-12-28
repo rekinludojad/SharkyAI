@@ -1,62 +1,59 @@
 # Sharky AI 🦈
 
-**A native iPhone coding workspace built around an AI coding agent.**
+**An iPhone-first AI app studio for building real iOS projects.**
 
-Sharky AI is an experimental SwiftUI application for exploring, creating, understanding, and maintaining native Apple-platform projects from an iPhone.
+Sharky is being designed around an Appwright-style workflow: describe an app, let an agent plan and edit a real Swift project, review every change, run an iOS build, and retrieve an IPA after signing is configured.
 
-## Project status
+## Product rules
 
-The repository currently contains the initial Sharky-specific workspace and agent data foundations. The QuietGPT application source has been audited but has **not yet been imported**. The next major milestone is a careful, license-compliant port of its reusable iOS application foundation and visual language.
-
-Sharky AI is an independent project. It will not use the QuietGPT name, icon, or branding.
-
-## Product direction
-
-- Preserve the visual language, motion, components, and interaction quality of QuietGPT while introducing Sharky AI branding.
-- Local-first AI where supported by the device and available Apple frameworks.
-- A coding agent that can inspect projects, explain code, propose changes, produce reviewable diffs, and apply explicitly approved edits.
-- A project workspace with file navigation, syntax-aware editing, search, and project context.
-- GitHub repository browsing and controlled file operations.
-- Remote macOS builds, signing, and IPA export through GitHub Actions.
-- Clear separation between local inference and optional network-backed services.
+- Free-first: no paid API, subscription, credits, or paid hosting requirement.
+- No mandatory model downloads and no multi-gigabyte model weights inside the base IPA.
+- Optional local AI engines can be downloaded on demand.
+- Real project files, reviewable diffs, and explicit approval for edits.
+- Build status must be honest: source code, simulator builds, and signed device IPAs are different deliverables.
+- iPhone is the control surface; GitHub-hosted macOS runners provide the Xcode build environment.
 
 ## Current implementation
 
-- [x] Repository created and upstream source/licensing audited.
-- [x] Workspace project and file models.
-- [x] Project-root constrained file browsing and UTF-8 read/write service.
-- [x] Agent action, approval, and proposed-file-change models.
-- [x] First SwiftUI workspace browser/preview screen.
-- [ ] Connect the workspace to the iOS document picker and security-scoped folders.
-- [ ] Import and validate the reusable QuietGPT application foundation.
-- [ ] Rebrand app and extension targets, bundle identifiers, permissions, and assets.
-- [ ] Add a syntax-aware editor, search, and diff review UI.
-- [ ] Add the agent runtime and tool execution layer.
-- [ ] Add GitHub integration.
-- [ ] Add macOS CI build, signing configuration, and IPA artifact export.
+- [x] Repository and QuietGPT upstream/license audit.
+- [x] Workspace project/file models and root-confined file store.
+- [x] Agent action, approval, and proposed-change models.
+- [x] Initial workspace browser and text preview.
+- [x] Lightweight native SwiftUI app entry point and Sharky design tokens.
+- [x] Initial app-studio home screen and navigation shell.
+- [x] XcodeGen project definition.
+- [x] GitHub Actions workflow for an unsigned iOS Simulator build.
+- [x] Free-first architecture and delivery plan in [docs/LEAN_ARCHITECTURE.md](docs/LEAN_ARCHITECTURE.md).
+- [ ] Connect the iOS Files document picker and security-scoped folders.
+- [ ] Add source editor, tabs, search, and diff review.
+- [ ] Add provider-neutral coding agent protocol and safe patch application.
+- [ ] Add GitHub repository sync with explicit commit/push approval.
+- [ ] Validate the simulator workflow and fix any compiler issues.
+- [ ] Add user-configured signing and IPA export.
 - [ ] Validate on a physical iPhone.
 
-## Build architecture
+## Architecture
 
-Sharky AI is an iOS application, not an Xcode replacement running entirely on iPhone. A general-purpose iOS SDK toolchain and signing environment cannot be assumed to run locally on iOS. The intended iPhone-only workflow is to edit and manage projects on-device, then trigger builds on supported macOS CI runners.
+Sharky has three intentionally separate layers:
 
-Build, signing, and IPA export must be validated against each signing and provisioning setup. No successful build or export should be claimed until a real workflow reports success.
+1. **Core app:** SwiftUI interface, workspace, editor, project history, agent approvals, and GitHub.
+2. **Optional AI engine:** local models or explicitly configured free endpoints. Model downloads are separate from the IPA.
+3. **Build engine:** macOS CI for Xcode compilation, test logs, signing, and artifact delivery.
 
-## Upstream attribution and licenses
+## QuietGPT inspiration and attribution
 
-The planned application foundation is [pdsdm/QuietGPT](https://github.com/pdsdm/QuietGPT), distributed under the MIT License. Its license and third-party notices must be retained when source is imported. The upstream license excludes the QuietGPT name and icon and requires modified or redistributed versions to use different branding and bundle identifiers without implying endorsement.
+The planned visual and interaction reference is [pdsdm/QuietGPT](https://github.com/pdsdm/QuietGPT), which is distributed under the MIT License. Sharky is an independent product with its own name, icon, bundle identifier, and branding. We are selectively recreating useful design patterns rather than importing the entire upstream app and its model/runtime dependencies.
 
-Bundled fonts, model weights, model data, and other third-party materials retain their own licenses. Do not remove or replace those notices.
+When upstream source is incorporated, its MIT license and all applicable third-party notices must be retained. Fonts, model weights, model data, and other bundled materials may have separate licenses.
+
+## Build and signing
+
+The repository includes an XcodeGen project definition and a GitHub Actions simulator-build workflow. The first CI target is an unsigned simulator build. A simulator app is not an installable iPhone IPA. Device archive and IPA export require a valid signing identity and provisioning setup, configured securely as CI secrets. Never commit certificates, private keys, provisioning profiles, or API tokens.
 
 ## Development principles
 
-1. Preserve working upstream behavior before refactoring.
-2. Keep changes small, reviewable, and covered by tests where practical.
-3. Require explicit approval before applying AI-proposed project edits.
-4. Never commit signing certificates, private keys, provisioning profiles, API keys, or personal credentials.
-5. Treat generated model files and build outputs as artifacts, not source.
-6. Be explicit about network access, local inference, permissions, and privacy.
-
-## License
-
-See the upstream MIT license and bundled third-party notices when the application foundation is imported. Sharky AI branding is independent and is not associated with or endorsed by the QuietGPT author.
+- Keep changes small, reviewable, and tested where practical.
+- Treat project files and model output as untrusted input.
+- Keep file operations inside the selected project root.
+- Require explicit approval for destructive or broad edits.
+- Never claim a build or IPA succeeded until the workflow confirms it.
