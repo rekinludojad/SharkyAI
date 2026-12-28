@@ -72,14 +72,30 @@ struct SharkyBuildActivityView: View {
             .sheet(isPresented: $isShowingCertificatePassword) {
                 certificatePasswordSheet
             }
-            .sheet(isPresented: $isShowingGuest, onDismiss: { runCoordinator.stop() }) {
-                if let controller = runCoordinator.controller {
-                    SharkyGuestControllerHost(controller: controller)
-                        .ignoresSafeArea()
-                        .preferredColorScheme(.dark)
-                } else {
-                    ContentUnavailableView("App stopped", systemImage: "app")
+            .fullScreenCover(isPresented: $isShowingGuest, onDismiss: { runCoordinator.stop() }) {
+                ZStack(alignment: .topTrailing) {
+                    if let controller = runCoordinator.controller {
+                        SharkyGuestControllerHost(controller: controller)
+                            .ignoresSafeArea()
+                    } else {
+                        ContentUnavailableView("App stopped", systemImage: "app")
+                    }
+                    Button {
+                        isShowingGuest = false
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 28))
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(.white)
+                            .padding(14)
+                            .background(.black.opacity(0.35), in: Circle())
+                    }
+                    .accessibilityLabel("Stop app and return to Sharky")
+                    .padding(.top, 8)
+                    .padding(.trailing, 10)
                 }
+                .background(.black)
+                .preferredColorScheme(.dark)
             }
             .alert("Certificate import", isPresented: Binding(
                 get: { certificateError != nil },
