@@ -89,9 +89,11 @@ struct SharkyAboutView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(SharkyTheme.primary)
                 Spacer()
-                Link("Source", destination: URL(string: url)!)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(SharkyTheme.accent)
+                if let sourceURL = URL(string: url) {
+                    Link("Source", destination: sourceURL)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(SharkyTheme.accent)
+                }
             }
             Text(subtitle)
                 .font(.system(size: 10, weight: .medium, design: .monospaced))
