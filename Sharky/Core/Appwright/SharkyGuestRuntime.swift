@@ -39,6 +39,10 @@ final class SharkyLiveContainerRuntime {
     var isRunning: Bool { host?.isRunning ?? false }
 
     nonisolated func readSigner(_ certificate: ImportedCertificate) -> SignerRead {
+        Self.readSigner(certificate)
+    }
+
+    nonisolated static func readSigner(_ certificate: ImportedCertificate) -> SignerRead {
         if let teamID = LCUtils.getCertTeamId(withKeyData: certificate.p12, password: certificate.password) {
             return .teamId(teamID)
         }
@@ -150,7 +154,7 @@ final class SharkyRuntimeServices {
         guard data.count <= 256 * 1024 else { throw SharkyRuntimeError.certificateTooLarge }
         guard PFXShape.looksLikePFX(data) else { throw SharkyRuntimeError.notPKCS12 }
         let certificate = ImportedCertificate(p12: data, password: password)
-        let result = runtime.readSigner(certificate)
+        let result = await Task.detached { SharkyLiveContainerRuntime.readSigner(certificate) }.value
         switch result {
         case .teamId(let id) where !id.isEmpty:
             try keychain.save(certificate)
