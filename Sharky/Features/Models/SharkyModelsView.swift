@@ -11,6 +11,24 @@ struct SharkyModelsView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     introCard
 
+                    if let status = modelStore.statusMessage {
+                        HStack(alignment: .top, spacing: 9) {
+                            if modelStore.isDownloading {
+                                ProgressView().tint(SharkyTheme.mint)
+                            } else {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(SharkyTheme.mint)
+                            }
+                            Text(status)
+                                .font(.system(size: 10))
+                                .foregroundStyle(SharkyTheme.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(SharkyTheme.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    }
+
                     if !modelStore.installedModels.isEmpty {
                         VStack(alignment: .leading, spacing: 11) {
                             sectionTitle("INSTALLED ON THIS IPHONE")

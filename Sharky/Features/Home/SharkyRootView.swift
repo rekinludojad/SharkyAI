@@ -50,7 +50,7 @@ struct SharkyRootView: View {
             Spacer()
             HStack(spacing: 6) {
                 Circle().fill(SharkyTheme.mint).frame(width: 6, height: 6)
-                Text(modelStore.selectedModel == nil ? "LOCAL AI" : "LLAMA READY")
+                Text(modelStore.selectedModel == nil ? "LOCAL AI" : "MODEL SELECTED")
                     .font(.system(size: 9, weight: .semibold, design: .monospaced))
                     .tracking(0.7)
                     .foregroundStyle(SharkyTheme.secondary)

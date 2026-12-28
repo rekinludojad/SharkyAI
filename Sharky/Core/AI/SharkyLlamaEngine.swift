@@ -36,7 +36,7 @@ struct SharkyLlamaEngine {
 
         var contextParams = llama_context_default_params()
         contextParams.n_ctx = 4_096
-        contextParams.n_batch = 1_024
+        contextParams.n_batch = 4_096
 
         guard let context = llama_init_from_model(model, contextParams) else {
             throw SharkyLlamaEngineError.contextCreationFailed
