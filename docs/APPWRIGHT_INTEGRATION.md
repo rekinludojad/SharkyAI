@@ -35,14 +35,17 @@ SharkyAI keeps its own brand, visual system and product direction. Appwright is 
 - Approved changes are applied only by `SharkyWorkspaceStore.applyApprovedChanges`: it validates relative paths and symlinks, verifies every original file still matches the proposal before the first write, writes atomically, records backups, and supports conflict-checked Undo. The chat's own AgentKit executor remains read-only.
 - AgentKit's `AgentChat` creates its `ProjectToolExecutor` internally in `makeRunner`; `AgentChatHost` does not provide a file-tool interception hook. Therefore the native `write_file` / `edit_file` tools remain disabled until a reviewed executor seam is added upstream or maintained in a reviewed fork. Do not enable them directly.
 - The builder returns an explicit unavailable result. It never reports a successful build until a real compiler adapter exists.
+- The iOS SDK manager uses Appwright's `SDKLibrary`, `SDKSetupModel`, `SDKInstaller`, `SDKIndexLoader` and `SDKLocator`. It downloads the pinned device SDK and Testing component from Apple's download service after an in-app sign-in, supports pause/resume/cancel, accepts a compatible Appwright slice ZIP, selects a default SDK and refuses deletion of the active default when another installed SDK could replace it.
+- The Xcode pre-build phase copies the exact 27.2 and 27.3 device/testing index JSON files from the pinned submodule to the app's `SDKIndex` resources. CI verifies the copies match upstream byte-for-byte.
+- The SDK installer currently uses `ToolchainGate.unguarded`, because Sharky has no build reader yet. This must be replaced with the single shared build lock before a Build button or compiler adapter is enabled. SDK installation does not imply the compiler is installed.
 - AgentKit chat history, checkpoints and Undo are presented through the upstream chat UI. This does not imply that the current restricted tool policy can modify project files.
 
 ### Remaining engineering stages
 
-1. **Agent editing:** the chat now has a proposal companion that routes local-GGUF edits through Sharky's existing review/approval transaction. The remaining step is a native AgentKit mutation-tool executor seam that forwards `write_file` / `edit_file` proposals through this same review gate. Keep direct mutation tools disabled until that seam exists and is tested.
+1. **Agent editing:** add a native AgentKit mutation-tool executor seam that forwards `write_file` / `edit_file` proposals through Sharky's existing review/approval transaction. Keep direct mutation tools disabled until that seam exists and is tested.
 2. **Host runtime:** integrate Appwright's host services and LiveContainer guest-launch extension with all required native dependencies.
-3. **Toolchain:** add the on-device SDK/toolchain installation flow and connect the real compiler/build adapter.
-4. **Build/repair loop:** route build diagnostics into a bounded repair cycle with explicit user review and safe rollback.
+3. **Toolchain:** bundle/fetch ToolchainKit, Clang resources and macro plugins, then connect the actual compiler adapter. The SDK downloader is already integrated, but does not replace these resources.
+4. **Build/repair loop:** route build diagnostics into a bounded repair cycle with explicit user review, rollback and a shared toolchain lock.
 5. **Signing/export:** add certificate import and validation, then IPA export using the user's own signing material.
 6. **Device validation:** test create → edit → build → launch → export on a physical iPhone before calling the workflow complete.
 
