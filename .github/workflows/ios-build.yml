@@ -34,7 +34,7 @@ jobs:
         run: |
           xcodebuild -version
           swift --version | tee "$RUNNER_TEMP/swift-version.txt"
-          grep -Eq 'Swift version 6\\.4|Apple Swift version 6\\.4' "$RUNNER_TEMP/swift-version.txt" || {
+          grep -Eq 'Swift version 6\.4|Apple Swift version 6\.4' "$RUNNER_TEMP/swift-version.txt" || {
             echo "Appwright AgentKit requires Swift tools version 6.4 or newer." >&2
             exit 1
           }
@@ -82,7 +82,7 @@ jobs:
         run: |
           xcodebuild -version
           swift --version | tee "$RUNNER_TEMP/swift-version.txt"
-          grep -Eq 'Swift version 6\\.4|Apple Swift version 6\\.4' "$RUNNER_TEMP/swift-version.txt" || {
+          grep -Eq 'Swift version 6\.4|Apple Swift version 6\.4' "$RUNNER_TEMP/swift-version.txt" || {
             echo "Appwright AgentKit requires Swift tools version 6.4 or newer." >&2
             exit 1
           }
