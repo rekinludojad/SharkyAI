@@ -10,8 +10,7 @@ struct ProjectsScreen: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
+        ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Projects")
@@ -107,7 +106,8 @@ struct ProjectsScreen: View {
                 .padding(.bottom, 40)
             }
             .background(palette.background.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle(" ")
+            .navigationBarTitleDisplayMode(.inline)
             .fileImporter(isPresented: $importing, allowedContentTypes: [.folder], allowsMultipleSelection: true) { result in
                 do {
                     for url in try result.get() {
@@ -135,7 +135,6 @@ struct ProjectsScreen: View {
                 Text(errorMessage ?? "")
             }
             .onAppear { workspace.reload() }
-        }
     }
 }
 
