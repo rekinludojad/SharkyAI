@@ -50,6 +50,8 @@ struct SharkyWorkspaceStore: Sendable {
     func files(in directory: URL? = nil) throws -> [SharkyProjectFile] {
         let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
         let folder = (directory ?? root).standardizedFileURL.resolvingSymlinksInPath()
+        let isManagedAppwrightProject = AppwrightProjectLibrary.locate(at: root) != nil
+        let agentStateDirectory = root.appendingPathComponent("agent", isDirectory: true).standardizedFileURL
         guard isInsideProject(folder, root: root) else {
             throw SharkyWorkspaceError.fileOutsideProject
         }
@@ -68,7 +70,7 @@ struct SharkyWorkspaceStore: Sendable {
             }
             .filter { url in
                 guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey]), values.isDirectory == true else { return true }
-                let isAppwrightAgentDirectory = url.standardizedFileURL == appwrightAgentDirectory
+                let isAppwrightAgentDirectory = isManagedAppwrightProject && url.standardizedFileURL == agentStateDirectory
                 return !excludedDirectories.contains(url.lastPathComponent) && !isAppwrightAgentDirectory
             }
             .map { url in
@@ -119,6 +121,8 @@ struct SharkyWorkspaceStore: Sendable {
             throw SharkyWorkspaceError.projectNotFound
         }
 
+        let isManagedAppwrightProject = AppwrightProjectLibrary.locate(at: root) != nil
+        let agentStateDirectory = root.appendingPathComponent("agent", isDirectory: true).standardizedFileURL
         var collected: [SharkyProjectContextFile] = []
         var consumedBytes = 0
 
@@ -130,7 +134,7 @@ struct SharkyWorkspaceStore: Sendable {
             }
 
             if values?.isDirectory == true {
-                if excludedDirectories.contains(candidate.lastPathComponent) || candidate.standardizedFileURL == appwrightAgentDirectory {
+                if excludedDirectories.contains(candidate.lastPathComponent) || (isManagedAppwrightProject && candidate.standardizedFileURL == agentStateDirectory) {
                     enumerator.skipDescendants()
                 }
                 continue
