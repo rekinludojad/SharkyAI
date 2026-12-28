@@ -184,14 +184,14 @@ private struct ProjectDetailScreen: View {
                         .font(SharkyAIFont.lead)
                         .foregroundStyle(palette.text)
                     Spacer()
-                    Text("\(files.count)")
+                    Text("\(visibleFiles.count)")
                         .font(SharkyAIFont.monoSmall)
                         .foregroundStyle(palette.text2)
                 }
                 .padding(.top, 8)
 
                 if visibleFiles.isEmpty {
-                    Text("This project folder is empty.")
+                    Text(search.isEmpty ? "This project folder is empty." : "No files match your search.")
                         .font(SharkyAIFont.subheadline)
                         .foregroundStyle(palette.text2)
                         .padding(.vertical, 24)
