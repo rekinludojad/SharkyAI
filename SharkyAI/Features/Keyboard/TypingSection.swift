@@ -6,6 +6,7 @@ extension KeyLanguage {
         case .english: "QWERTY"
         case .spanish: String(localized: "QWERTY with ñ")
         case .catalan: String(localized: "QWERTY with ç")
+        case .polish: String(localized: "Polish QWERTY")
         }
     }
 }
