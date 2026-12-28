@@ -59,6 +59,8 @@ A successful CI build, signing step, or IPA export will only be reported after t
 
 Generated Xcode projects, build outputs, model bundles, and signing materials are not committed by default.
 
+See [docs/BUILDING.md](docs/BUILDING.md) for native build instructions and [docs/CODING_AGENT.md](docs/CODING_AGENT.md) for the coding agent's context limits, edit safety, and current restrictions.
+
 ## Development principles
 
 1. Preserve working upstream behavior before refactoring.
