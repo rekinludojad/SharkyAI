@@ -32,7 +32,6 @@ struct SharkyWorkspaceStore: Sendable {
             "node_modules", "vendor", "Frameworks", ".swiftpm", "dist",
             ".app", ".framework", ".xcassets", ".bundle", ".xcarchive"
         ]
-        if isAppwrightManagedProject { names.insert("agent") }
         return names
     }
 
