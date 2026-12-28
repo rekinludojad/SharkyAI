@@ -6,7 +6,7 @@ struct SharkyLlamaEngine {
     private static let backendLock = NSLock()
     private static let promptBatchSize = 512
 
-    func generate(prompt: String, modelURL: URL, maximumTokens: Int = 1_800) async throws -> String {
+    func generate(prompt: String, modelURL: URL, maximumTokens: Int? = nil) async throws -> String {
         guard FileManager.default.fileExists(atPath: modelURL.path) else {
             throw SharkyLlamaEngineError.modelFileMissing
         }
@@ -15,7 +15,7 @@ struct SharkyLlamaEngine {
             try Self.generateSynchronously(
                 prompt: prompt,
                 modelPath: modelURL.path,
-                maximumTokens: max(1, maximumTokens)
+                maximumTokens: maximumTokens
             )
         }.value
     }
@@ -61,20 +61,22 @@ struct SharkyLlamaEngine {
     static func boundedGenerationTokens(
         promptTokenCount: Int,
         contextTokenLimit: Int,
-        requestedMaximum: Int
+        requestedMaximum: Int? = nil
     ) -> Int {
         guard promptTokenCount >= 0,
-              contextTokenLimit > promptTokenCount,
-              requestedMaximum > 0 else {
+              contextTokenLimit > promptTokenCount else {
             return 0
         }
-        return min(requestedMaximum, contextTokenLimit - promptTokenCount)
+        let adaptiveMaximum = max(512, contextTokenLimit / 3)
+        let generationTarget = requestedMaximum ?? adaptiveMaximum
+        guard generationTarget > 0 else { return 0 }
+        return min(generationTarget, contextTokenLimit - promptTokenCount)
     }
 
     private static func generateSynchronously(
         prompt: String,
         modelPath: String,
-        maximumTokens: Int
+        maximumTokens: Int?
     ) throws -> String {
         Self.backendLock.lock()
         defer { Self.backendLock.unlock() }
