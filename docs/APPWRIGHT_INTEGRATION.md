@@ -27,7 +27,7 @@ The first integration step pins the full upstream source as a submodule and adds
 
 The next engineering stages are:
 
-- Map SharkyAI workspace/agent models to Appwright's project store and agent interfaces.
+- Map SharkyAI's local coding agent and review/undo workflow to Appwright's `AgentChat`, checkpoints and project editing interfaces.
 - Bring up Appwright's host runtime and guest-launch extension with all required native dependencies.
 - Replace the Appwright-facing UI with SharkyAI's own shell while preserving the functional project editor, build pipeline and runtime.
 - Add the on-device SDK/toolchain setup and certificate-import screens to SharkyAI.
