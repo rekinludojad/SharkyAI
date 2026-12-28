@@ -3409,6 +3409,12 @@
             "state": "translated",
             "value": "SharkyAI no puede abrir su almacenamiento en este iPhone. Puedes chatear, pero tus chats desaparecen al cerrar SharkyAI."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI nie może otworzyć pamięci na tym iPhonie. Możesz rozmawiać, ale rozmowy znikną po zamknięciu aplikacji."
+          }
         }
       }
     },
@@ -3419,6 +3425,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SharkyAI no puede abrir tus chats"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI nie może otworzyć Twoich rozmów"
           }
         }
       }
@@ -3431,6 +3443,12 @@
             "state": "translated",
             "value": "SharkyAI no puede leer este archivo."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI nie może odczytać tego pliku."
+          }
         }
       }
     },
@@ -3441,6 +3459,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SharkyAI no puede reescribir ahora. Comprueba en Ajustes que Apple Intelligence esté activado."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI nie może teraz przeredagować tekstu. Sprawdź, czy Apple Intelligence jest włączone w Ustawieniach."
           }
         }
       }
@@ -3453,6 +3477,12 @@
             "state": "translated",
             "value": "SharkyAI aún no puede reescribir en este idioma."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI nie obsługuje jeszcze przeredagowywania w tym języku."
+          }
         }
       }
     },
@@ -3463,6 +3493,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SharkyAI no puede reescribir este texto. Prueba otro estilo."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI nie może przeredagować tego tekstu. Spróbuj innego stylu."
           }
         }
       }
@@ -3475,6 +3511,12 @@
             "state": "translated",
             "value": "SharkyAI sigue estas reglas en cada reescritura. Puedes desactivarlas para un estilo."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI stosuje te reguły przy każdej zmianie tekstu. Możesz je wyłączyć dla wybranego stylu."
+          }
         }
       }
     },
@@ -3485,6 +3527,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SharkyAI te escucha y responde en este iPhone. Tu voz nunca sale de él."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI słucha Cię i odpowiada na tym iPhonie. Twój głos nigdy go nie opuszcza."
           }
         }
       }
@@ -3497,6 +3545,12 @@
             "state": "translated",
             "value": "SharkyAI está bloqueado"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI jest zablokowany"
+          }
         }
       }
     },
@@ -3507,6 +3561,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SharkyAI necesita Apple Intelligence. Actívalo en Ajustes."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI potrzebuje Apple Intelligence. Włącz tę funkcję w Ustawieniach."
           }
         }
       }
@@ -3519,6 +3579,12 @@
             "state": "translated",
             "value": "SharkyAI las lee antes que tus reglas. La mayoría de las personas no necesita cambiarlas."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI odczytuje te instrukcje przed Twoimi regułami. Większość osób nie musi ich zmieniać."
+          }
         }
       }
     },
@@ -3529,6 +3595,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SharkyAI lee estas reglas antes de cada estilo."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI odczytuje te reguły przed zastosowaniem każdego stylu."
           }
         }
       }
@@ -3541,6 +3613,12 @@
             "state": "translated",
             "value": "Léelos antes de añadirlos. SharkyAI los sigue al reescribir tus mensajes."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeczytaj je przed dodaniem. SharkyAI stosuje je podczas przeredagowywania wiadomości."
+          }
         }
       }
     },
@@ -3551,6 +3629,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Renombrar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmień nazwę"
           }
         }
       }
@@ -3563,6 +3647,12 @@
             "state": "translated",
             "value": "Renombrar chat"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmień nazwę rozmowy"
+          }
         }
       }
     },
@@ -3573,6 +3663,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Responder"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpowiedz"
           }
         }
       }
@@ -3585,6 +3681,12 @@
             "state": "translated",
             "value": "Restablecer"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resetuj"
+          }
         }
       }
     },
@@ -3595,6 +3697,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restablecer reglas, personas y estilos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zresetuj reguły, osoby i style"
           }
         }
       }
@@ -3607,6 +3715,12 @@
             "state": "translated",
             "value": "¿Restablecer el teclado?"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zresetować klawiaturę?"
+          }
         }
       }
     },
@@ -3617,6 +3731,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reinicia el iPhone y comprueba que tiene espacio libre. Después abre SharkyAI otra vez. El teclado sigue funcionando."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uruchom ponownie iPhone'a i upewnij się, że masz wolne miejsce w pamięci. Następnie ponownie otwórz SharkyAI. Klawiatura nadal działa."
           }
         }
       }
@@ -3629,6 +3749,12 @@
             "state": "translated",
             "value": "Reglas"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reguły"
+          }
         }
       }
     },
@@ -3639,6 +3765,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Funciona en este iPhone"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Działa na tym iPhonie"
           }
         }
       }
@@ -3651,6 +3783,12 @@
             "state": "translated",
             "value": "Funciona en este iPhone."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Działa na tym iPhonie."
+          }
         }
       }
     },
@@ -3661,6 +3799,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisz"
           }
         }
       }
@@ -3673,6 +3817,12 @@
             "state": "translated",
             "value": "Guarda cómo escribes a una persona. Aparecen primero en el teclado."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisz sposób, w jaki piszesz do konkretnej osoby. Jej styl będzie wyświetlany na początku klawiatury."
+          }
         }
       }
     },
@@ -3683,6 +3833,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukaj"
           }
         }
       }
@@ -3695,6 +3851,12 @@
             "state": "translated",
             "value": "Enviar"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyślij"
+          }
         }
       }
     },
@@ -3705,6 +3867,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Envía tus reglas y estilos como archivo. Para añadir el paquete de otra persona, abre el archivo en este iPhone."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyślij reguły i style jako plik. Aby dodać pakiet od innej osoby, otwórz ten plik na iPhonie."
           }
         }
       }
@@ -3717,6 +3885,12 @@
             "state": "translated",
             "value": "enviado"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wysłano"
+          }
         }
       }
     },
@@ -3727,6 +3901,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "enviados por SharkyAI. Medido cada segundo en este iPhone."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wysłano przez SharkyAI. Pomiar wykonywany co sekundę na tym iPhonie."
           }
         }
       }
@@ -3739,6 +3919,12 @@
             "state": "translated",
             "value": "Serie"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seria"
+          }
         }
       }
     },
@@ -3749,6 +3935,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustes > General > Teclado > Teclados > Añadir teclado > SharkyAI. No hace falta el acceso total."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustawienia > Ogólne > Klawiatura > Klawiatury > Dodaj nową klawiaturę > SharkyAI. Pełny dostęp nie jest wymagany."
           }
         }
       }
@@ -3761,6 +3953,12 @@
             "state": "translated",
             "value": "Compartir"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udostępnij"
+          }
         }
       }
     },
@@ -3771,6 +3969,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compartir estilos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udostępnij style"
           }
         }
       }
@@ -3783,6 +3987,12 @@
             "state": "translated",
             "value": "Más corto"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krócej"
+          }
         }
       }
     },
@@ -3793,6 +4003,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar Pedir en el panel"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż opcję „Zapytaj” w panelu"
           }
         }
       }
@@ -3805,6 +4021,12 @@
             "state": "translated",
             "value": "pronto"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wkrótce"
+          }
         }
       }
     },
@@ -3815,6 +4037,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Español"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiszpański"
           }
         }
       }
@@ -3827,6 +4055,12 @@
             "state": "translated",
             "value": "Paso %lld de %lld"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krok %lld z %lld"
+          }
         }
       }
     },
@@ -3837,6 +4071,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detener"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatrzymaj"
           }
         }
       }
@@ -3849,6 +4089,12 @@
             "state": "translated",
             "value": "Paquete de estilos"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet stylów"
+          }
         }
       }
     },
@@ -3859,6 +4105,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estilos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style"
           }
         }
       }
@@ -3871,6 +4123,12 @@
             "state": "translated",
             "value": "Resume un texto largo"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streść długi tekst"
+          }
         }
       }
     },
@@ -3881,6 +4139,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Habla con SharkyAI en voz alta."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozmawiaj z SharkyAI na głos."
           }
         }
       }
@@ -3893,6 +4157,12 @@
             "state": "translated",
             "value": "Pruébalo: activa el modo avión y sigue chateando."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wypróbuj: włącz tryb samolotowy i kontynuuj rozmowę."
+          }
         }
       }
     },
@@ -3903,6 +4173,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aparecen junto al logo de SharkyAI, encima de las teclas. El logo abre el panel."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te elementy pojawiają się obok logo SharkyAI, nad klawiszami. Dotknięcie logo otwiera panel."
           }
         }
       }
@@ -3915,6 +4191,12 @@
             "state": "translated",
             "value": "Piensa una decisión"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przemyśl decyzję"
+          }
         }
       }
     },
@@ -3925,6 +4207,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esto añade %@ y %@."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To doda %@ i %@."
           }
         }
       }
@@ -3937,6 +4225,12 @@
             "state": "translated",
             "value": "Este chat ya es demasiado largo para mí. Empieza un chat nuevo."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta rozmowa jest już dla mnie zbyt długa. Rozpocznij nową rozmowę."
+          }
         }
       }
     },
@@ -3947,6 +4241,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este archivo es demasiado grande para ser un paquete de estilos."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten plik jest zbyt duży, aby być pakietem stylów."
           }
         }
       }
@@ -3959,6 +4259,12 @@
             "state": "translated",
             "value": "Este iPhone no es compatible con Apple Intelligence, así que aquí no puedo responder. Tus chats se quedan en este dispositivo."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten iPhone nie obsługuje Apple Intelligence, więc nie mogę tutaj odpowiadać. Twoje rozmowy pozostają na tym urządzeniu."
+          }
         }
       }
     },
@@ -3969,6 +4275,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este iPhone no es compatible con Apple Intelligence."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten iPhone nie obsługuje Apple Intelligence."
           }
         }
       }
@@ -3981,6 +4293,12 @@
             "state": "translated",
             "value": "Este es el panel de tu teclado. Toca una persona o un estilo para reescribir lo que has escrito."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To panel Twojej klawiatury. Dotknij osoby lub stylu, aby przeredagować wpisany tekst."
+          }
         }
       }
     },
@@ -3991,6 +4309,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este paquete no tiene estilos ni reglas."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten pakiet nie zawiera stylów ani reguł."
           }
         }
       }
@@ -4003,6 +4327,12 @@
             "state": "translated",
             "value": "Este paquete es más grande de lo que SharkyAI permite."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten pakiet przekracza dozwolony rozmiar SharkyAI."
+          }
         }
       }
     },
@@ -4013,6 +4343,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este paquete necesita una versión más nueva de SharkyAI."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten pakiet wymaga nowszej wersji SharkyAI."
           }
         }
       }
@@ -4025,6 +4361,12 @@
             "state": "translated",
             "value": "Esto elimina todos los chats, reglas, personas y estilos de este iPhone. No se puede deshacer."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spowoduje to usunięcie wszystkich rozmów, reguł, osób i stylów z tego iPhone'a. Tej operacji nie można cofnąć."
+          }
         }
       }
     },
@@ -4035,6 +4377,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esto elimina tus reglas y personas, y recupera los estilos e instrucciones por defecto."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spowoduje to usunięcie Twoich reguł i osób oraz przywrócenie domyślnych stylów i instrukcji."
           }
         }
       }
@@ -4047,6 +4395,12 @@
             "state": "translated",
             "value": "Este texto es demasiado largo. Selecciona una parte más corta."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten tekst jest zbyt długi. Zaznacz krótszy fragment."
+          }
         }
       }
     },
@@ -4057,6 +4411,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hora"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czas"
           }
         }
       }
@@ -4069,6 +4429,12 @@
             "state": "translated",
             "value": "Título"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tytuł"
+          }
         }
       }
     },
@@ -4079,6 +4445,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoy"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzisiaj"
           }
         }
       }
@@ -4091,6 +4463,12 @@
             "state": "translated",
             "value": "Fila superior"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Górny pasek"
+          }
         }
       }
     },
@@ -4101,6 +4479,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "rastreo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "śledzenie"
           }
         }
       }
@@ -4113,6 +4497,12 @@
             "state": "translated",
             "value": "Reintentar"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spróbuj ponownie"
+          }
         }
       }
     },
@@ -4123,6 +4513,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Probar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wypróbuj"
           }
         }
       }
@@ -4135,6 +4531,12 @@
             "state": "translated",
             "value": "Prueba con otras palabras."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spróbuj użyć innych słów."
+          }
         }
       }
     },
@@ -4145,6 +4547,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activa o desactiva estilos, arrastra para cambiar el orden o desliza para eliminar."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włączaj i wyłączaj style, przeciągaj je, aby zmienić kolejność, lub przesuń, aby usunąć."
           }
         }
       }
@@ -4157,6 +4565,12 @@
             "state": "translated",
             "value": "Escritura"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pisanie"
+          }
         }
       }
     },
@@ -4167,6 +4581,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desbloquear con Face ID"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokuj za pomocą Face ID"
           }
         }
       }
@@ -4179,6 +4599,12 @@
             "state": "translated",
             "value": "Usar mis reglas"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Używaj moich reguł"
+          }
         }
       }
     },
@@ -4189,6 +4615,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar código"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Użyj kodu"
           }
         }
       }
@@ -4201,6 +4633,12 @@
             "state": "translated",
             "value": "Usar las reglas por defecto"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Użyj domyślnych reguł"
+          }
         }
       }
     },
@@ -4211,6 +4649,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Valor"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartość"
           }
         }
       }
@@ -4223,6 +4667,12 @@
             "state": "translated",
             "value": "Voz"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Głos"
+          }
         }
       }
     },
@@ -4233,6 +4683,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "La voz llegará pronto"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funkcja głosowa będzie dostępna wkrótce"
           }
         }
       }
@@ -4245,6 +4701,12 @@
             "state": "translated",
             "value": "¿Qué tienes"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co jest włączone"
+          }
         }
       }
     },
@@ -4255,6 +4717,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Qué hace SharkyAI"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co robi SharkyAI"
           }
         }
       }
@@ -4267,6 +4735,12 @@
             "state": "translated",
             "value": "funciona"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "działa"
+          }
         }
       }
     },
@@ -4277,6 +4751,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escribe un mensaje"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Napisz wiadomość"
           }
         }
       }
@@ -4289,6 +4769,12 @@
             "state": "translated",
             "value": "Escríbelo como una orden. Por ejemplo: Haz este mensaje amable y relajado. Mantén el mismo significado."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sformułuj to jako polecenie. Na przykład: Spraw, aby ta wiadomość była przyjazna i swobodna. Zachowaj jej znaczenie."
+          }
         }
       }
     },
@@ -4299,6 +4785,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escríbelo como una orden. Por ejemplo: Escribe a mi jefa. Sé educado y directo. No uses emojis."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sformułuj to jako polecenie. Na przykład: Napisz do mojego szefa. Bądź uprzejmy i konkretny. Nie używaj emoji."
           }
         }
       }
@@ -4311,6 +4803,12 @@
             "state": "translated",
             "value": "Escribir al desarrollador"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Napisz do twórcy"
+          }
         }
       }
     },
@@ -4321,6 +4819,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayer"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wczoraj"
           }
         }
       }
@@ -4333,6 +4837,12 @@
             "state": "translated",
             "value": "Ya tienes todo lo de este paquete."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masz już wszystko z tego pakietu."
+          }
         }
       }
     },
@@ -4343,6 +4853,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tienes el máximo de %lld reglas."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osiągnięto maksymalny limit %lld reguł."
           }
         }
       }
@@ -4355,6 +4871,12 @@
             "state": "translated",
             "value": "tú escribes"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "piszesz"
+          }
         }
       }
     },
@@ -4365,6 +4887,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tú escribes\nlas reglas."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ty ustalasz\nreguły."
           }
         }
       }
@@ -4377,6 +4905,12 @@
             "state": "translated",
             "value": "Tus chats están cifrados en este iPhone."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoje rozmowy są szyfrowane na tym iPhonie."
+          }
         }
       }
     },
@@ -4387,6 +4921,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tus chats estarán aquí, solo en este iPhone."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoje rozmowy będą przechowywane tutaj, wyłącznie na tym iPhonie."
           }
         }
       }
@@ -4399,6 +4939,12 @@
             "state": "translated",
             "value": "en mente?"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "w Twojej głowie?"
+          }
         }
       }
     },
@@ -4409,6 +4955,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "tu regla"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja reguła"
           }
         }
       }
@@ -4421,6 +4973,12 @@
             "state": "translated",
             "value": "Tus reglas funcionan en el teclado SharkyAI, en cualquier app. Para añadirlo, ve a Ajustes > General > Teclado > Teclados > Añadir teclado > SharkyAI."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoje reguły działają w klawiaturze SharkyAI, w każdej aplikacji. Aby ją dodać, przejdź do Ustawienia > Ogólne > Klawiatura > Klawiatury > Dodaj nową klawiaturę > SharkyAI."
+          }
         }
       }
     },
@@ -4431,6 +4989,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tus reglas. Un toque."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoje reguły. Jedno dotknięcie."
           }
         }
       }
@@ -4443,6 +5007,12 @@
             "state": "translated",
             "value": "Pide una búsqueda en internet"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poproś o wyszukanie w internecie"
+          }
         }
       }
     },
@@ -4453,6 +5023,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se encontraron fuentes"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie znaleziono źródeł"
           }
         }
       }
@@ -4465,6 +5041,12 @@
             "state": "translated",
             "value": "Desactivado"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłączone"
+          }
         }
       }
     },
@@ -4475,6 +5057,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activado"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włączone"
           }
         }
       }
@@ -4487,6 +5075,12 @@
             "state": "translated",
             "value": "Se alcanzó el límite de búsqueda"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osiągnięto limit wyszukiwań"
+          }
         }
       }
     },
@@ -4497,6 +5091,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscar en internet"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeszukaj internet"
           }
         }
       }
