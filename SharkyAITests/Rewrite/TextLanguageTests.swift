@@ -129,6 +129,12 @@ struct TextLanguageTests {
         #expect(prompt.contains("Rewrite it in Spanish.\n"))
     }
 
+    @Test func chatRecognizesPolishPrompts() {
+        let polish = ["pl", "en"]
+        #expect(ReplyEngine.language(of: "Podaj mi przepis na rosół z domowym makaronem.", after: [], likely: polish) == "pl")
+        #expect(ReplyEngine.language(of: "Cześć, pomóż mi napisać wiadomość do szefa.", after: [], likely: polish) == "pl")
+    }
+
     @Test func chatExpectsTheLanguageOfThePrompt() {
         #expect(ReplyEngine.language(of: "dame una receta de tortilla", after: [], likely: likely) == "es")
         #expect(ReplyEngine.language(of: "what is the capital of Spain?", after: [], likely: likely) == "en")
