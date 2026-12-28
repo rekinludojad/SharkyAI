@@ -28,6 +28,7 @@ settings:
       $(SRCROOT)/Vendor/Appwright/host/EditRunKit/Sources/GuestCapture/include
       $(SRCROOT)/Vendor/Appwright/host/GuestShot $(SRCROOT)/Vendor/Appwright/host/GuestNotify
     HEADER_SEARCH_PATHS: $(inherited) $(LC_HEADER_SEARCH_PATHS)
+    OTHER_LDFLAGS: ["-lc++"]
 packages:
   LlamaSwiftPackage:
     url: https://github.com/mattt/llama.swift
@@ -70,6 +71,7 @@ targets:
       - path: Vendor/Appwright/host/Sources/Runtime/LCRuntime-Bridging.h
       - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Models/LCAppInfo.h
       - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Models/LCAppInfo.m
+      - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Models/LCContainer.swift
       - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Utilities/LCUtils.h
       - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Utilities/LCUtils.m
       - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h
