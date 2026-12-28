@@ -122,7 +122,7 @@ struct SharkyAboutView: View {
         notices = [
             "LICENSE": resourceText("LICENSE"),
             "NOTICE": resourceText("NOTICE"),
-            "THIRD_PARTY_NOTICES": resourceText("THIRD_PARTY_NOTICES"),
+            "THIRD_PARTY_NOTICES": resourceText("THIRD_PARTY_NOTICES", extension: "md"),
             "QuietGPT-MIT": resourceText("QuietGPT-MIT", extension: "txt")
         ]
     }
