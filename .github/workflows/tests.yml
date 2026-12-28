@@ -1,29 +1,51 @@
-name: Tests
+name: Sharky AI CI
 
 on:
   push:
-    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sharkyai-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: macos-26
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - name: Cache llama.cpp
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.0.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Cache llama.cpp framework
         uses: actions/cache@v4
         with:
           path: Vendor/llama.xcframework
-          key: llama-${{ hashFiles('scripts/build-llama.sh') }}
+          key: sharkyai-llama-${{ hashFiles('scripts/build-llama.sh') }}
+
       - name: Build llama.cpp
         run: |
           brew install cmake
           ./scripts/build-llama.sh
-      - name: Generate the Xcode project
+
+      - name: Generate Xcode project
         run: |
           brew install xcodegen
           xcodegen generate
-      - name: Run tests
+
+      - name: Validate generated project
+        run: |
+          test -d SharkyAI.xcodeproj
+          xcodebuild -list -project SharkyAI.xcodeproj
+
+      - name: Run unit tests
         run: |
           xcodebuild test \
             -project SharkyAI.xcodeproj \
