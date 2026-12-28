@@ -16,7 +16,7 @@ The current branch, `foundation/import-quietgpt`, is the integration branch for 
 - Local-first AI where supported by the device and available Apple frameworks.
 - A coding agent that can inspect a project, explain code, plan changes, propose patches, and apply approved edits.
 - Project workspace with local folder import, file navigation, code editing, and project context.
-- On-device, structured single-file edit proposals with a review and explicit apply step.
+- On-device project planning and multi-file exact-text edit proposals with review, explicit apply, and automatic backups.
 - GitHub repository browsing and controlled file operations.
 - Build and export workflows through macOS CI runners where a local iPhone toolchain is unavailable.
 - Clear separation between local inference and optional network-backed services.
