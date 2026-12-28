@@ -136,7 +136,6 @@ final class SharkyRuntimeServices {
 
     func refresh() {
         guard let certificate = try? keychain.load(),
-              let certificate,
               case .teamId(let id) = runtime.readSigner(certificate),
               !id.isEmpty else {
             hasCertificate = false
@@ -216,6 +215,9 @@ private struct SharkyKeychainItems: KeychainItems {
         var status = SecItemUpdate(identity(account) as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
             status = SecItemAdd(identity(account).merging(attributes) { _, new in new } as CFDictionary, nil)
+            if status == errSecDuplicateItem {
+                status = SecItemUpdate(identity(account) as CFDictionary, attributes as CFDictionary)
+            }
         }
         guard status == errSecSuccess else { throw KeychainError(status) }
     }
