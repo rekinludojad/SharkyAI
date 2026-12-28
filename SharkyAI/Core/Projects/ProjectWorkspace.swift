@@ -181,13 +181,33 @@ final class ProjectWorkspace {
         reload()
     }
 
-    func contextFiles(for project: ProjectReference, limit: Int = 8, characterBudget: Int = 24_000) -> [ProjectSourceFile] {
+    func contextFiles(for project: ProjectReference, query: String = "", limit: Int = 8, characterBudget: Int = 24_000) -> [ProjectSourceFile] {
         let allowed: Set<String> = ["swift", "yml", "yaml", "json", "plist", "xcconfig", "md", "py", "sh", "metal"]
+        let tokens = query.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).filter { $0.count > 2 }
+        func priority(_ file: ProjectFile) -> Int {
+            let path = file.relativePath.lowercased()
+            let extensionName = file.url.pathExtension.lowercased()
+            let matches = tokens.filter { path.contains($0) }.count
+            if matches > 0 { return max(0, 3 - matches) }
+            if path == "readme.md" || path == "project.yml" || path == "package.swift" { return 4 }
+            if extensionName == "swift" && (path.contains("/app/") || path.contains("/core/") || path.contains("/features/")) { return 5 }
+            if extensionName == "swift" { return 6 }
+            return 7
+        }
+        let candidates = files(for: project)
+            .filter { allowed.contains($0.url.pathExtension.lowercased()) && $0.size <= 32_000 }
+            .sorted {
+                let left = priority($0), right = priority($1)
+                return left == right
+                    ? $0.relativePath.localizedStandardCompare($1.relativePath) == .orderedAscending
+                    : left < right
+            }
+
         var remaining = characterBudget
         var context: [ProjectSourceFile] = []
-
-        for file in files(for: project) where allowed.contains(file.url.pathExtension.lowercased()) && file.size <= 32_000 {
-            guard context.count < limit, remaining > 500, let text = try? readText(file.relativePath, in: project) else { continue }
+        for file in candidates {
+            guard context.count < limit, remaining > 500,
+                  let text = try? readText(file.relativePath, in: project) else { continue }
             let clipped = String(text.prefix(min(7_000, remaining)))
             guard !clipped.isEmpty else { continue }
             context.append(ProjectSourceFile(path: file.relativePath, contents: clipped))
