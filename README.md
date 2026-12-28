@@ -39,7 +39,7 @@ Sharky is evolving into a native iPhone app studio: describe an app, let a codin
 - [x] Add, rename, and delete Swift source files through Appwright's `ProjectStore` with manifest updates.
 - [x] Configure project name, bundle ID, target SDK, Swift mode, concurrency checking, optimization, and custom flags from the Appwright manifest.
 - [x] Start a native project from an app brief, then produce local-AI proposals for review before source files are changed.
-- [x] Bundle and show open-source license notices in the app's About screen.
+- [x] Bundle upstream third-party license texts and show them in the app's About screen.
 - [x] Expose Appwright's device SDK catalog through a Sharky-facing adapter.
 - [x] Keep Appwright manifests, build state and agent checkpoints out of Sharky's source editor and local-model context.
 - [ ] Integrate Appwright's on-device Swift compiler and SDK installation flow.
