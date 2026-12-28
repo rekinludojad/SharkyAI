@@ -41,17 +41,17 @@ final class SharkyAppwrightBuildCoordinator {
         outcome = result
         currentPhase = nil
         if let message = result.message { appendLog(message) }
-        appendLog("Build result: \(result.status.rawValue)")
+        appendLog("Build result: \(String(describing: result.status))")
     }
 
     fileprivate func receive(_ phase: BuildPhase) {
         currentPhase = phase
-        appendLog("Phase: \(phase.rawValue)")
+        appendLog("Phase: \(String(describing: phase))")
     }
 
     fileprivate func receive(_ progress: PackageBuildProgress) {
         packageProgress = progress
-        appendLog("Compiling \(progress.module) (\(progress.index)/\(progress.total))")
+        appendLog("Package progress: \(String(describing: progress))")
     }
 
     fileprivate func receive(_ line: String) {
