@@ -13,6 +13,22 @@ struct SharkyLlamaAgentBackend: AgentBackend {
 
     let modelURL: URL
     let modelID: String
+    let workspaceStore: SharkyWorkspaceStore?
+    let proposalHandler: (@Sendable (SharkyMultiFilePlan) -> Void)?
+
+    static let maxProposedFileBytes = 40_000
+
+    init(
+        modelURL: URL,
+        modelID: String,
+        workspaceStore: SharkyWorkspaceStore? = nil,
+        proposalHandler: (@Sendable (SharkyMultiFilePlan) -> Void)? = nil
+    ) {
+        self.modelURL = modelURL
+        self.modelID = modelID
+        self.workspaceStore = workspaceStore
+        self.proposalHandler = proposalHandler
+    }
 
     /// A byte ceiling keeps the prompt comfortably below the local model's 4K-token context.
     /// The exact tokenizer count is still checked by SharkyLlamaEngine before inference.
@@ -70,8 +86,33 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             )
 
         case .toolCall(let name, let arguments):
-            let rawInput = arguments.serialized(sortedKeys: true)
+            if name == "write_file" || name == "edit_file" {
+                let responseText: String
+                do {
+                    let change = try makeProposal(toolName: name, arguments: arguments)
+                    let plan = SharkyMultiFilePlan(
+                        summary: "Proposed update: \(change.relativePath)",
+                        explanation: "AgentKit's \(name) request was intercepted by Sharky's review gate. No file has been changed. Inspect the proposal and explicitly approve it to apply the edit.",
+                        changes: [change]
+                    )
+                    proposalHandler?(plan)
+                    responseText = "I prepared a reviewable change for \(change.relativePath). Sharky's proposal review is open; nothing has been saved yet."
+                } catch {
+                    responseText = "I could not prepare a safe proposal for this file: \(error.localizedDescription). No project files were changed."
+                }
+
+                onDelta(.text(responseText))
+                return AgentTurn(
+                    content: [.text(responseText)],
+                    stopReason: .endTurn,
+                    usage: TokenUsage(),
+                    servedModel: modelID,
+                    usageMissing: true
+                )
+            }
+
             onDelta(.toolStart(name: name))
+            let rawInput = arguments.serialized(sortedKeys: true)
             return AgentTurn(
                 content: [
                     .toolUse(
@@ -87,6 +128,67 @@ struct SharkyLlamaAgentBackend: AgentBackend {
                 usageMissing: true
             )
         }
+    }
+
+    /// Converts the two supported mutation calls into pending Sharky changes.
+    /// This runs inside the local backend before AgentRunner can pass a tool call to ProjectToolExecutor.
+    func makeProposal(toolName: String, arguments: JSONValue) throws -> SharkyFileChange {
+        guard let workspaceStore else {
+            throw SharkyAgentProposalError.workspaceUnavailable
+        }
+
+        let validated = ToolValidator.validate(name: toolName, input: arguments)
+        guard case .success(let call) = validated else {
+            if case .failure(let error) = validated {
+                throw SharkyAgentProposalError.invalidToolInput(error.message)
+            }
+            throw SharkyAgentProposalError.unsupportedTool(toolName)
+        }
+
+        let fileName: String
+        let original: String
+        let replacement: String
+
+        switch call {
+        case .writeFile(let name, let contents):
+            fileName = name
+            original = try workspaceStore.readProjectFile(relativePath: name)
+            guard original.utf8.count <= Self.maxProposedFileBytes,
+                  contents.utf8.count <= Self.maxProposedFileBytes else {
+                throw SharkyAgentProposalError.fileTooLarge(name)
+            }
+            replacement = contents
+
+        case .editFile(let name, let edits):
+            fileName = name
+            original = try workspaceStore.readProjectFile(relativePath: name)
+            guard original.utf8.count <= Self.maxProposedFileBytes else {
+                throw SharkyAgentProposalError.fileTooLarge(name)
+            }
+            switch FileEdits.apply(edits, to: original) {
+            case .success(let updated):
+                replacement = updated
+            case .failure(let error):
+                throw SharkyAgentProposalError.editRejected(error.message)
+            }
+
+        default:
+            throw SharkyAgentProposalError.unsupportedTool(toolName)
+        }
+
+        guard replacement.utf8.count <= Self.maxProposedFileBytes else {
+            throw SharkyAgentProposalError.fileTooLarge(fileName)
+        }
+        guard original != replacement else {
+            throw SharkyAgentProposalError.noChanges
+        }
+
+        return SharkyFileChange(
+            relativePath: fileName,
+            originalContent: original,
+            proposedContent: replacement,
+            approval: .required
+        )
     }
 
     /// Builds a bounded prompt from AgentKit's system message, conversation and offered tool schemas.
@@ -240,5 +342,32 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             }
         }
         return nil
+    }
+}
+
+
+enum SharkyAgentProposalError: LocalizedError {
+    case workspaceUnavailable
+    case invalidToolInput(String)
+    case unsupportedTool(String)
+    case fileTooLarge(String)
+    case editRejected(String)
+    case noChanges
+
+    var errorDescription: String? {
+        switch self {
+        case .workspaceUnavailable:
+            "The review-gated project workspace is unavailable."
+        case .invalidToolInput(let message):
+            message
+        case .unsupportedTool(let name):
+            "The \(name) request cannot be converted into a reviewable source-file edit."
+        case .fileTooLarge(let name):
+            "\(name) is larger than Sharky's 40 KB proposal limit."
+        case .editRejected(let message):
+            message
+        case .noChanges:
+            "The proposed operation would not change the file."
+        }
     }
 }

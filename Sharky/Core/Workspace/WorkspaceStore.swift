@@ -88,6 +88,13 @@ struct SharkyWorkspaceStore: Sendable {
         return text
     }
 
+    /// Reads an existing project-relative text file after path and symlink confinement checks.
+    /// AgentKit's proposed mutations use this read-only entry point to capture the original version.
+    func readProjectFile(relativePath: String) throws -> String {
+        let url = try validatedRelativeURL(relativePath)
+        return try readTextFile(at: url)
+    }
+
     func writeTextFile(_ text: String, to url: URL) throws {
         let safeURL = try validatedURL(for: url)
         let values = try safeURL.resourceValues(forKeys: [.isDirectoryKey])

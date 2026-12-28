@@ -1,5 +1,6 @@
 import AgentKit
 import AgentKitUI
+import Observation
 import SwiftUI
 
 @MainActor
@@ -15,6 +16,7 @@ struct SharkyAgentKitChatView: View {
     @State private var setupError: String?
     @State private var isShowingProposalReview = false
     @State private var proposalSeed = ""
+    @State private var relay = SharkyAgentKitChatRelay()
 
     private var selectedModelName: String {
         modelStore.selectedModel?.name ?? "No local model"
@@ -50,7 +52,7 @@ struct SharkyAgentKitChatView: View {
                             .tracking(0.5)
                             .foregroundStyle(SharkyTheme.secondary)
                         Spacer()
-                        Text("READ ONLY · BUILD OFF")
+                        Text("REVIEW GATED · BUILD OFF")
                             .font(.system(size: 8, weight: .bold, design: .monospaced))
                             .foregroundStyle(SharkyTheme.warning)
                     }
@@ -72,12 +74,21 @@ struct SharkyAgentKitChatView: View {
         .tint(SharkyTheme.primary)
         .background(SharkyTheme.background.ignoresSafeArea())
         .task(perform: configure)
-        .sheet(isPresented: $isShowingProposalReview) {
+        .sheet(isPresented: Binding(
+            get: { isShowingProposalReview || relay.pendingProposal != nil },
+            set: { isPresented in
+                if !isPresented {
+                    isShowingProposalReview = false
+                    relay.pendingProposal = nil
+                }
+            }
+        )) {
             SharkyAgentProposalReviewView(
                 library: library,
                 projectID: projectID,
                 modelStore: modelStore,
                 initialRequest: proposalSeed,
+                initialPlan: relay.pendingProposal,
                 onFilesChanged: onFilesChanged
             )
             .presentationDetents([.large])
@@ -90,7 +101,18 @@ struct SharkyAgentKitChatView: View {
             return
         }
 
-        let relay = SharkyAgentKitChatRelay()
+        guard let managedProject = try? library.load(projectID) else {
+            setupError = "The managed Appwright project could not be loaded."
+            return
+        }
+        let workspaceStore = SharkyWorkspaceStore(
+            project: SharkyProject(
+                id: managedProject.id,
+                name: managedProject.name,
+                rootURL: library.directory(for: managedProject)
+            )
+        )
+        let relay = self.relay
         let host = SharkyAgentKitChatHost(modelStore: modelStore, onFilesChanged: onFilesChanged)
         let chat = AgentChat(
             store: library.store,
@@ -99,7 +121,14 @@ struct SharkyAgentKitChatView: View {
             isKnownSymbol: { _ in false },
             backend: { model in
                 if let installed = modelStore.installedModels.first(where: { $0.id == model.id }) {
-                    return SharkyLlamaAgentBackend(modelURL: installed.url, modelID: model.id)
+                    return SharkyLlamaAgentBackend(
+                        modelURL: installed.url,
+                        modelID: model.id,
+                        workspaceStore: workspaceStore,
+                        proposalHandler: { plan in
+                            Task { @MainActor in relay.presentProposal(plan) }
+                        }
+                    )
                 }
                 return SharkyUnavailableAgentBackend(modelID: model.id)
             },
@@ -220,7 +249,13 @@ private struct SharkyUnavailableAgentBackend: AgentBackend {
     }
 }
 
+@Observable
 @MainActor
 private final class SharkyAgentKitChatRelay {
     weak var viewModel: AgentChatViewModel?
+    var pendingProposal: SharkyMultiFilePlan?
+
+    func presentProposal(_ plan: SharkyMultiFilePlan) {
+        pendingProposal = plan
+    }
 }

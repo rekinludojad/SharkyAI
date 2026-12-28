@@ -2,13 +2,14 @@ import EditRunKit
 import SwiftUI
 
 /// A proposal-only editing surface embedded in the Appwright chat.
-/// AgentKit's own file tools remain read-only; approved changes are committed by Sharky's guarded workspace store.
+/// AgentKit write/edit calls are intercepted by Sharky's local backend and approved through the guarded workspace store.
 @MainActor
 struct SharkyAgentProposalReviewView: View {
     let library: AppwrightProjectLibrary
     let projectID: UUID
     let modelStore: SharkyModelStore
     let initialRequest: String
+    let initialPlan: SharkyMultiFilePlan?
     let onFilesChanged: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -140,6 +141,10 @@ struct SharkyAgentProposalReviewView: View {
             if request.isEmpty {
                 request = initialRequest
             }
+            if plan == nil, let initialPlan {
+                plan = initialPlan
+                selectedPaths = Set(initialPlan.changes.map(\.relativePath))
+            }
         }
     }
 
@@ -161,7 +166,7 @@ struct SharkyAgentProposalReviewView: View {
             Text("Turn a chat idea into a reviewed multi-file change.")
                 .font(.system(size: 18, weight: .semibold, design: .rounded))
                 .foregroundStyle(SharkyTheme.primary)
-            Text("AgentKit conversation tools stay read-only. This proposal action uses Sharky's guarded editing pipeline.")
+            Text("AgentKit write/edit calls become proposals first. Only an explicit approval writes project files.")
                 .font(.system(size: 11))
                 .lineSpacing(3)
                 .foregroundStyle(SharkyTheme.secondary)
