@@ -229,14 +229,21 @@ struct CodingWorkspaceScreen: View {
     }
 
     private func generateProposal() async {
-        guard let path = store.selectedFilePath, !store.content.isEmpty else { return }
+        guard let path = store.selectedFilePath,
+              let projectID = store.selectedProject?.id,
+              !store.content.isEmpty else { return }
+        let source = store.content
+        let request = prompt
         isGenerating = true
         proposal = nil
+        proposalPath = nil
+        proposalProjectID = nil
         defer { isGenerating = false }
         do {
-            proposal = try await engine.propose(instruction: prompt, path: path, source: store.content)
+            let result = try await engine.propose(instruction: request, path: path, source: source)
+            proposal = result
             proposalPath = path
-            proposalProjectID = store.selectedProject?.id
+            proposalProjectID = projectID
         } catch {
             errorMessage = error.localizedDescription
         }
