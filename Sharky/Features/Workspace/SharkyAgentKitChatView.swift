@@ -30,7 +30,7 @@ struct SharkyAgentKitChatView: View {
                         Circle()
                             .fill(SharkyTheme.mint)
                             .frame(width: 6, height: 6)
-                        Text("LOCAL GGUF · \(selectedModelName)")
+                        Text("LOCAL GGUF · TEXT ONLY · \(selectedModelName)")
                             .font(.system(size: 9, weight: .semibold, design: .monospaced))
                             .tracking(0.5)
                             .foregroundStyle(SharkyTheme.secondary)
