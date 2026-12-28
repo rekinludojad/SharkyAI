@@ -38,6 +38,7 @@ struct SharkyAgentKitChatView: View {
                             Image(systemName: "doc.badge.plus")
                         }
                         .accessibilityLabel("Propose reviewed project edits")
+                        .disabled(session.chat.isBusy)
                     }
                 } status: {
                     HStack(spacing: 8) {
