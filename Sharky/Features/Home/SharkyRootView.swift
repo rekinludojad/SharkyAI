@@ -3,6 +3,7 @@ import SwiftUI
 struct SharkyRootView: View {
     @State private var selectedTab: SharkyTab = .build
     @State private var prompt = ""
+    @State private var modelStore = SharkyModelStore()
 
     var body: some View {
         ZStack {
@@ -12,7 +13,8 @@ struct SharkyRootView: View {
                 Group {
                     switch selectedTab {
                     case .build: buildHome
-                    case .projects: SharkyWorkspaceView()
+                    case .projects: SharkyWorkspaceView(modelStore: modelStore)
+                    case .models: SharkyModelsView(modelStore: modelStore)
                     case .activity:
                         ContentUnavailableView("Build activity", systemImage: "waveform.path", description: Text("Build logs and agent actions will appear here when the build engine is connected."))
                             .foregroundStyle(SharkyTheme.secondary)
@@ -48,7 +50,7 @@ struct SharkyRootView: View {
             Spacer()
             HStack(spacing: 6) {
                 Circle().fill(SharkyTheme.mint).frame(width: 6, height: 6)
-                Text("FOUNDATION")
+                Text(modelStore.selectedModel == nil ? "LOCAL AI" : "MODEL SELECTED")
                     .font(.system(size: 9, weight: .semibold, design: .monospaced))
                     .tracking(0.7)
                     .foregroundStyle(SharkyTheme.secondary)
@@ -97,7 +99,9 @@ struct SharkyRootView: View {
                 VStack(spacing: 0) {
                     featureRow(icon: "folder", title: "Project workspace", detail: "Browse and inspect source files", status: "IN PROGRESS")
                     separator
-                    featureRow(icon: "wand.and.stars", title: "Coding agent", detail: "Plan changes and review edits", status: "PLANNED")
+                    featureRow(icon: "cpu", title: "Local AI models", detail: "llama.cpp • GGUF • offline inference", status: modelStore.selectedModel == nil ? "SETUP" : "READY")
+                    separator
+                    featureRow(icon: "wand.and.stars", title: "Coding agent", detail: "Local proposals with manual approval", status: modelStore.selectedModel == nil ? "PLANNED" : "READY")
                     separator
                     featureRow(icon: "hammer", title: "iOS build pipeline", detail: "Build and export an installable IPA", status: "PLANNED")
                     separator
@@ -142,7 +146,7 @@ struct SharkyRootView: View {
                 .tint(SharkyTheme.accent)
                 .padding(.vertical, 5)
             HStack {
-                Text("Agent connection is the next milestone")
+                Text("Local model proposals • no paid API")
                     .font(.system(size: 10))
                     .foregroundStyle(SharkyTheme.secondary)
                 Spacer()
@@ -189,7 +193,7 @@ struct SharkyRootView: View {
             Text(status)
                 .font(.system(size: 8, weight: .semibold, design: .monospaced))
                 .tracking(0.4)
-                .foregroundStyle(status == "IN PROGRESS" ? SharkyTheme.mint : SharkyTheme.secondary)
+                .foregroundStyle(status == "IN PROGRESS" || status == "READY" ? SharkyTheme.mint : SharkyTheme.secondary)
         }
         .padding(.vertical, 13)
     }
@@ -198,6 +202,7 @@ struct SharkyRootView: View {
         HStack(spacing: 0) {
             tabButton(.build, icon: "sparkles", title: "Build")
             tabButton(.projects, icon: "folder", title: "Projects")
+            tabButton(.models, icon: "cpu", title: "Models")
             tabButton(.activity, icon: "waveform.path", title: "Activity")
         }
         .padding(.top, 10)
@@ -225,5 +230,6 @@ struct SharkyRootView: View {
 private enum SharkyTab {
     case build
     case projects
+    case models
     case activity
 }
