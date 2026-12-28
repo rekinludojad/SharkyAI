@@ -145,6 +145,7 @@ private struct ProjectDetailScreen: View {
 
     @Environment(\.palette) private var palette
     @State private var files: [ProjectFile] = []
+    @State private var search = ""
     @State private var showingAgent = false
 
     var body: some View {
@@ -172,6 +173,12 @@ private struct ProjectDetailScreen: View {
                 }
                 .buttonStyle(PressableStyle(scale: 0.98))
 
+                TextField("Search project files", text: $search)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(12)
+                    .background(palette.surface, in: RoundedRectangle(cornerRadius: Radius.medium, style: .continuous))
+
                 HStack {
                     Text("Files")
                         .font(SharkyAIFont.lead)
@@ -183,14 +190,14 @@ private struct ProjectDetailScreen: View {
                 }
                 .padding(.top, 8)
 
-                if files.isEmpty {
+                if visibleFiles.isEmpty {
                     Text("This project folder is empty.")
                         .font(SharkyAIFont.subheadline)
                         .foregroundStyle(palette.text2)
                         .padding(.vertical, 24)
                 } else {
                     VStack(spacing: 0) {
-                        ForEach(files) { file in
+                        ForEach(visibleFiles) { file in
                             NavigationLink {
                                 ProjectFileEditor(workspace: workspace, project: project, file: file)
                             } label: {
@@ -243,6 +250,12 @@ private struct ProjectDetailScreen: View {
         }
         .onAppear { reload() }
         .refreshable { reload() }
+    }
+
+    private var visibleFiles: [ProjectFile] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return files }
+        return files.filter { $0.relativePath.localizedCaseInsensitiveContains(query) }
     }
 
     private func reload() {
