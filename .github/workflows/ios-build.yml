@@ -66,6 +66,16 @@ jobs:
           path: ${{ runner.temp }}/DerivedData/Build/Products/Release-iphoneos/Sharky.app
           if-no-files-found: error
           retention-days: 7
+      - name: Run Sharky Appwright project tests
+        run: |
+          xcodebuild test \
+            -project Sharky.xcodeproj \
+            -scheme Sharky \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -toolchain swift \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO
 
   appwright-core-tests:
     name: Test Appwright editing and build core
