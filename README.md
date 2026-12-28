@@ -15,7 +15,7 @@ The current branch, `foundation/import-quietgpt`, is the integration branch for 
 - Native SwiftUI interface preserving the upstream app's interaction and visual foundations, with independent Sharky AI identity.
 - Local-first AI where supported by the device and available Apple frameworks.
 - A coding agent that can inspect a project, explain code, plan changes, propose patches, and apply approved edits.
-- Project workspace with file navigation, code editing, search, and repository context.
+- Project workspace with local folder import, file navigation, code editing, and project context.\n- On-device, structured single-file edit proposals with a review and explicit apply step.
 - GitHub repository browsing and controlled file operations.
 - Build and export workflows through macOS CI runners where a local iPhone toolchain is unavailable.
 - Clear separation between local inference and optional network-backed services.
@@ -28,7 +28,7 @@ The current branch, `foundation/import-quietgpt`, is the integration branch for 
 | Design | Theme, typography, motion, haptics, Liquid/Metal visual components |
 | AI | Core ML text engine, llama.cpp integration, Apple Foundation Models fallback |
 | Chat | Streaming chat, history, markdown/code blocks, tool routing |
-| Agent | Existing web agent and tool execution patterns |
+| Agent | Existing web agent and tool execution patterns; initial on-device code-edit proposal engine |\n| Coding workspace | Local project import, file browser, editor, save, and proposal review UI |
 | Keyboard | Custom keyboard extension and shared rewrite engine |
 | Tests | Upstream XCTest suite, renamed to Sharky AI targets |
 | Build | XcodeGen project definition and llama.cpp build script |
