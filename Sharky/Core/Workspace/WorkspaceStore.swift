@@ -68,7 +68,8 @@ struct SharkyWorkspaceStore: Sendable {
             }
             .filter { url in
                 guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey]), values.isDirectory == true else { return true }
-                return !excludedDirectories.contains(url.lastPathComponent)
+                let isAppwrightAgentDirectory = url.standardizedFileURL == appwrightAgentDirectory
+                return !excludedDirectories.contains(url.lastPathComponent) && !isAppwrightAgentDirectory
             }
             .map { url in
                 let resolvedURL = url.standardizedFileURL.resolvingSymlinksInPath()
@@ -129,7 +130,7 @@ struct SharkyWorkspaceStore: Sendable {
             }
 
             if values?.isDirectory == true {
-                if excludedDirectories.contains(candidate.lastPathComponent) {
+                if excludedDirectories.contains(candidate.lastPathComponent) || candidate.standardizedFileURL == appwrightAgentDirectory {
                     enumerator.skipDescendants()
                 }
                 continue
