@@ -22,6 +22,9 @@ packages:
   LlamaSwiftPackage:
     url: https://github.com/mattt/llama.swift
     from: "3.0.0"
+  AgentKit:
+    url: https://github.com/blackpaw-studio/agentkit-swift.git
+    exactVersion: 0.4.1
   AppwrightEditRunKit:
     path: Vendor/Appwright/host/EditRunKit
 targets:
@@ -35,6 +38,8 @@ targets:
         product: LlamaSwift
       - package: AppwrightEditRunKit
         product: EditRunKit
+      - package: AgentKit
+        product: AgentKit
     settings:
       base:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

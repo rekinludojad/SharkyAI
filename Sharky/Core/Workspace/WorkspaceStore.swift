@@ -27,9 +27,11 @@ struct SharkyWorkspaceStore: Sendable {
 
     private let excludedDirectories: Set<String> = [
         ".git", ".build", "build", "DerivedData", "Pods", "Carthage",
-        "node_modules", "vendor", "Frameworks", ".swiftpm", "dist",
+        "node_modules", "vendor", "Frameworks", ".swiftpm", "dist", "agent",
         ".app", ".framework", ".xcassets", ".bundle", ".xcarchive"
     ]
+
+    private let appwrightManagedFiles: Set<String> = ["project.json", "last-build.json", "last-launch.json", "Packages.resolved"]
 
     func files(in directory: URL? = nil) throws -> [SharkyProjectFile] {
         let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
@@ -46,6 +48,8 @@ struct SharkyWorkspaceStore: Sendable {
 
         return try urls
             .filter { isInsideProject($0, root: root) }
+            .filter { !appwrightManagedFiles.contains($0.lastPathComponent) }
+            .filter { !$0.hasDirectoryPath || !excludedDirectories.contains($0.lastPathComponent) }
             .map { url in
                 let resolvedURL = url.standardizedFileURL.resolvingSymlinksInPath()
                 let values = try resolvedURL.resourceValues(forKeys: [.isDirectoryKey])
@@ -111,7 +115,8 @@ struct SharkyWorkspaceStore: Sendable {
                 continue
             }
 
-            guard textExtensions.contains(candidate.pathExtension.lowercased()) else { continue }
+            guard !appwrightManagedFiles.contains(candidate.lastPathComponent),
+                  textExtensions.contains(candidate.pathExtension.lowercased()) else { continue }
             let safeURL = candidate.standardizedFileURL.resolvingSymlinksInPath()
             guard isInsideProject(safeURL, root: root) else { continue }
 

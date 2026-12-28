@@ -1,3 +1,4 @@
+import AgentKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -11,6 +12,10 @@ struct SharkyWorkspaceView: View {
     @State private var originalContents = ""
     @State private var errorMessage: String?
     @State private var isImporting = false
+    @State private var isCreatingAppwrightProject = false
+    @State private var newProjectName = ""
+    @State private var selectedTemplate: ProjectTemplate = .blank
+    @State private var managedProjects: [Project] = []
     @State private var hasSecurityScopedAccess = false
     @State private var isSaving = false
     @State private var showDiscardConfirmation = false
@@ -59,14 +64,22 @@ struct SharkyWorkspaceView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        isImporting = true
+                    Menu {
+                        Button("New native project", systemImage: "plus.app") {
+                            newProjectName = ""
+                            selectedTemplate = .blank
+                            isCreatingAppwrightProject = true
+                        }
+                        Button("Open project folder", systemImage: "folder.badge.plus") {
+                            isImporting = true
+                        }
                     } label: {
-                        Image(systemName: "folder.badge.plus")
+                        Image(systemName: "plus.circle")
                     }
-                    .accessibilityLabel("Open project folder")
+                    .accessibilityLabel("Create or open project")
                 }
             }
+            .sheet(isPresented: $isCreatingAppwrightProject) { newAppwrightProjectSheet }
             .fileImporter(
                 isPresented: $isImporting,
                 allowedContentTypes: [.folder],
@@ -598,15 +611,159 @@ struct SharkyWorkspaceView: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label("Your workspace", systemImage: "chevron.left.forwardslash.chevron.right")
-        } description: {
-            Text("Open an Xcode project or a folder from the Files app to browse its source files.")
-        } actions: {
-            Button("Choose project folder") { isImporting = true }
-                .buttonStyle(.borderedProminent)
-                .tint(SharkyTheme.elevated)
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Your projects")
+                        .font(.system(size: 27, weight: .semibold, design: .rounded))
+                        .foregroundStyle(SharkyTheme.primary)
+                    Text("Create a native SwiftUI project with Appwright's project store, or open a folder from Files.")
+                        .font(.system(size: 12))
+                        .lineSpacing(3)
+                        .foregroundStyle(SharkyTheme.secondary)
+                }
+
+                VStack(spacing: 9) {
+                    Button {
+                        newProjectName = ""
+                        selectedTemplate = .blank
+                        isCreatingAppwrightProject = true
+                    } label: {
+                        Label("Create native project", systemImage: "plus.app")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(SharkyTheme.background)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 46)
+                            .background(SharkyTheme.primary, in: Capsule())
+                    }
+                    .buttonStyle(SharkyPressStyle())
+
+                    Button {
+                        isImporting = true
+                    } label: {
+                        Label("Open existing folder", systemImage: "folder.badge.plus")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(SharkyTheme.primary)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .background(SharkyTheme.elevated, in: Capsule())
+                    }
+                    .buttonStyle(SharkyPressStyle())
+                }
+
+                if !managedProjects.isEmpty {
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("ON THIS IPHONE")
+                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                            .tracking(1)
+                            .foregroundStyle(SharkyTheme.secondary)
+                        ForEach(managedProjects) { item in
+                            Button {
+                                openManagedProject(item)
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "swift")
+                                        .font(.system(size: 17, weight: .medium))
+                                        .foregroundStyle(SharkyTheme.accent)
+                                        .frame(width: 38, height: 38)
+                                        .background(SharkyTheme.elevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(item.displayName)
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundStyle(SharkyTheme.primary)
+                                        Text(item.template?.name ?? "Swift project")
+                                            .font(.system(size: 10))
+                                            .foregroundStyle(SharkyTheme.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(SharkyTheme.secondary)
+                                }
+                                .padding(11)
+                                .background(SharkyTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else {
+                    ContentUnavailableView("No projects yet", systemImage: "square.stack.3d.up", description: Text("Your native projects will be kept here on this iPhone."))
+                        .foregroundStyle(SharkyTheme.secondary)
+                        .padding(.top, 8)
+                }
+            }
+            .padding(20)
         }
+    }
+
+    private var newAppwrightProjectSheet: some View {
+        NavigationStack {
+            Form {
+                Section("Project") {
+                    TextField("App name", text: $newProjectName)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                }
+                Section("Starter template") {
+                    Picker("Template", selection: $selectedTemplate) {
+                        ForEach(ProjectTemplate.allCases, id: \.rawValue) { template in
+                            Text(template.name).tag(template)
+                        }
+                    }
+                    Text(selectedTemplate.summary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Section {
+                    Label("Stored locally in Sharky's Appwright project library.", systemImage: "iphone")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(SharkyTheme.background)
+            .navigationTitle("New project")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { isCreatingAppwrightProject = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Create") { createAppwrightProject() }
+                        .disabled(newProjectName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .presentationDetents([.medium, .large])
+    }
+
+    private func createAppwrightProject() {
+        let name = newProjectName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        do {
+            let library = AppwrightProjectLibrary()
+            let created = try library.create(name: name, template: selectedTemplate)
+            openManagedProject(created)
+            managedProjects = library.list()
+            isCreatingAppwrightProject = false
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func openManagedProject(_ item: Project) {
+        let library = AppwrightProjectLibrary()
+        let folder = library.directory(for: item)
+        savedProjectBookmark = (try? folder.bookmarkData()) ?? Data()
+        releaseProjectAccess()
+        project = SharkyProject(id: item.id, name: item.name, rootURL: folder)
+        directoryURLs = []
+        selectedFile = nil
+        fileContents = ""
+        originalContents = ""
+        hasSecurityScopedAccess = false
+        refreshFiles()
     }
 
     private func importFolder(_ result: Result<[URL], Error>) {
@@ -634,6 +791,7 @@ struct SharkyWorkspaceView: View {
     }
 
     private func restoreProject() {
+        managedProjects = AppwrightProjectLibrary().list()
         if let project {
             if !hasSecurityScopedAccess {
                 hasSecurityScopedAccess = project.rootURL.startAccessingSecurityScopedResource()

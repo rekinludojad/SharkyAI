@@ -4,6 +4,10 @@ import Foundation
 /// Narrow Sharky-facing adapter over Appwright's reusable build-core APIs.
 /// The actual compiler and guest runtime are integrated in later stages.
 enum AppwrightEngineCatalog {
+    static var defaultDeviceSDKVersion: String {
+        SDKCatalog.iphoneos.first?.sdkVersion ?? "27.2"
+    }
+
     static var supportedIOSSDKVersions: [String] {
         SDKCatalog.iphoneos.map(\.sdkVersion)
     }
