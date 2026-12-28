@@ -59,6 +59,8 @@ The current state is a source-level integration milestone, not a finished on-dev
 Upstream currently documents Xcode 27.2, XcodeGen, prebuilt compiler assets, Apple SDK components copied from the local Xcode installation, and additional LiveContainer dependencies. Its source build guide describes roughly 60 GB of free disk for rebuilding the compiler toolchain. A GitHub Actions runner can test the Swift package, but that alone does not prove that the full on-device compiler/runtime works.
 
 No IPA export or signing job is part of the current development workflow. CI currently checks the pinned Appwright source/notices, runs the EditRunKit package tests, and builds Sharky for a generic physical-iPhone target with the compiler resources bundled. The app-target test bundle is compile-checked with `build-for-testing`; that step does not execute the Sharky unit tests. A green CI run still does not replace physical-iPhone validation of the on-device compiler or guest runtime.
+The pinned Appwright revision contains one preview-driver test fixture that must finish both the discarded in-flight build and the new build requested after the project pane is reopened. The CI job applies a small downstream patch to that test fixture before running the full package suite. It changes test code only: the pinned Appwright production sources and submodule commit remain untouched. The patch is version-guarded and fails closed if the expected upstream test text changes.
+
 
 ## Licensing
 

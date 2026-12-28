@@ -119,6 +119,9 @@ jobs:
           xcodebuild -version
           swift --version
 
+      - name: Patch Appwright preview test fixture
+        run: bash scripts/apply-appwright-test-harness-patches.sh
+
       - name: Run EditRunKit tests
         working-directory: Vendor/Appwright/host/EditRunKit
         run: swift test

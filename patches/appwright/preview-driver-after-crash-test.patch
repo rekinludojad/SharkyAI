@@ -1,0 +1,11 @@
+diff --git a/host/EditRunKit/Tests/EditRunKitTests/Preview/PreviewDriverTests.swift b/host/EditRunKit/Tests/EditRunKitTests/Preview/PreviewDriverTests.swift
+index 0000000..0000000 100644
+--- a/host/EditRunKit/Tests/EditRunKitTests/Preview/PreviewDriverTests.swift
++++ b/host/EditRunKit/Tests/EditRunKitTests/Preview/PreviewDriverTests.swift
+@@ -98,6 +98,8 @@
+         #expect(f.driver.state.pane?.pause == nil)
+         f.builder.finish(.failed(summary: "x"))
++        try await f.until("the reopened build") { f.builder.targets.count == 2 && f.builder.isBuilding }
++        f.builder.finish(.failed(summary: "x"))
+         try await f.until("the marker to go") { !f.isMarked }
+     }
