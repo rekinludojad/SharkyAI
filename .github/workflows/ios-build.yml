@@ -17,7 +17,7 @@ concurrency:
 jobs:
   device-build:
     name: Build Sharky for iPhone
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -29,7 +29,7 @@ jobs:
       - name: Select Xcode with Foundation Models support
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '27.2'
+          xcode-version: '26.6.0'
       - name: Install Swift 6.4 toolchain for Appwright
         run: |
           curl -fsSL https://download.swift.org/swiftly/darwin/swiftly.pkg -o "$RUNNER_TEMP/swiftly.pkg"
@@ -46,7 +46,7 @@ jobs:
       - name: Generate project
         run: xcodegen generate
       - name: Resolve Swift packages
-        run: xcodebuild -resolvePackageDependencies -project Sharky.xcodeproj -scheme Sharky
+        run: xcodebuild -toolchain swift -resolvePackageDependencies -project Sharky.xcodeproj -scheme Sharky
       - name: Build unsigned iPhone app
         run: |
           xcodebuild \
@@ -69,7 +69,7 @@ jobs:
 
   appwright-core-tests:
     name: Test Appwright editing and build core
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - name: Checkout pinned Appwright source
