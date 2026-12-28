@@ -36,12 +36,12 @@ struct AgentScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Agent")
-                    .font(Sharky AIFont.largeTitle)
+                    .font(SharkyAIFont.largeTitle)
                     .foregroundStyle(palette.text)
                     .padding(.top, 24)
 
                 Text("Sharky AI opens a web page and does the steps for you. You see each step. It asks you before it confirms.")
-                    .font(Sharky AIFont.subheadline)
+                    .font(SharkyAIFont.subheadline)
                     .foregroundStyle(palette.text2)
                     .padding(.top, 8)
 
@@ -49,10 +49,10 @@ struct AgentScreen: View {
                     Toggle(isOn: $online) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Use the internet here")
-                                .font(Sharky AIFont.callout)
+                                .font(SharkyAIFont.callout)
                                 .foregroundStyle(palette.text)
                             Text("The agent opens the web page you provide. Sharky AI still thinks on this iPhone.")
-                                .font(Sharky AIFont.footnote)
+                                .font(SharkyAIFont.footnote)
                                 .foregroundStyle(palette.text2)
                         }
                     }
@@ -78,7 +78,7 @@ struct AgentScreen: View {
                             .padding(.horizontal, 16)
                             .padding(.vertical, 14)
                     }
-                    .font(Sharky AIFont.callout)
+                    .font(SharkyAIFont.callout)
                     .foregroundStyle(palette.text)
                     .padding(.top, 12)
 
@@ -92,7 +92,7 @@ struct AgentScreen: View {
                             }
                         } label: {
                             Label(file?.name ?? String(localized: "Use a local file"), systemImage: "paperclip")
-                                .font(Sharky AIFont.callout)
+                                .font(SharkyAIFont.callout)
                                 .foregroundStyle(palette.text)
                                 .padding(.top, 12)
                         }
@@ -100,7 +100,7 @@ struct AgentScreen: View {
 
                     if !runner.canThink {
                         Text("Sharky AI needs Apple Intelligence for this. Turn it on in Settings, then Apple Intelligence & Siri.")
-                            .font(Sharky AIFont.footnote)
+                            .font(SharkyAIFont.footnote)
                             .foregroundStyle(palette.text2)
                             .padding(.top, 12)
                     }
@@ -146,17 +146,17 @@ struct AgentScreen: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(headline)
-                        .font(Sharky AIFont.callout)
+                        .font(SharkyAIFont.callout)
                         .foregroundStyle(palette.text)
                     if !detail.isEmpty {
                         Text(detail)
-                            .font(Sharky AIFont.footnote)
+                            .font(SharkyAIFont.footnote)
                             .foregroundStyle(palette.text2)
                     }
                 }
                 Spacer(minLength: 0)
                 Text("\(runner.log.count)")
-                    .font(Sharky AIFont.monoSmall)
+                    .font(SharkyAIFont.monoSmall)
                     .foregroundStyle(palette.text2)
                     .accessibilityLabel("Steps: \(runner.log.count)")
             }
