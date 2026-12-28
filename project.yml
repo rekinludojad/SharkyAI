@@ -1,6 +1,6 @@
 name: SharkyAI
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: com.rekinludojad
   deploymentTarget:
     iOS: "26.0"
   developmentLanguage: en
@@ -87,7 +87,7 @@ targets:
         embed: true
     settings:
       base:
-          ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_ENTITLEMENTS: Config/SharkyAI.entitlements
         CODE_SIGN_STYLE: Automatic
         CURRENT_PROJECT_VERSION: 1
