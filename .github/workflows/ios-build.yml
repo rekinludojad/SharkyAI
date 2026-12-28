@@ -12,7 +12,9 @@ permissions:
 
 concurrency:
   group: ios-build-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep queued builds: rapid documentation/code pushes must not cancel the
+  # only device-build validation for the newest commit.
+  cancel-in-progress: false
 
 jobs:
   device-build:
