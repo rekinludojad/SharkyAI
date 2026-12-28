@@ -94,7 +94,7 @@ struct SharkyMultiFileCodingAgent {
         let output = try await SharkyLlamaEngine().generate(
             prompt: prompt,
             modelURL: model.url,
-            maximumTokens: 6_000
+            maximumTokens: 3_000
         )
         let generated = try decode(output)
 
