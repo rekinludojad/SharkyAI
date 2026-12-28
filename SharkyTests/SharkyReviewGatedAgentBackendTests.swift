@@ -185,6 +185,11 @@ final class SharkyReviewGatedAgentBackendTests: XCTestCase {
         let orphanContents = "struct UntrackedView {}"
         try orphanContents.write(to: orphan, atomically: true, encoding: .utf8)
 
+        // Read the persisted snapshot directly: ProjectStore.load would reconcile this orphan into fileOrder.
+        let manifestData = try Data(contentsOf: projectRoot.appendingPathComponent(ProjectStore.manifestName))
+        let persistedManifest = try JSONDecoder().decode(Project.self, from: manifestData)
+        XCTAssertFalse(persistedManifest.fileOrder.contains("Untracked.swift"))
+
         XCTAssertThrowsError(
             try backend.makeProposal(
                 toolName: "write_file",
