@@ -37,6 +37,9 @@ Sharky is evolving into a native iPhone app studio: describe an app, let a codin
 - [x] Add Appwright's `AgentKit` project model to the Sharky app target.
 - [x] Create and reopen native SwiftUI projects with Appwright's `ProjectStore` and starter templates.
 - [x] Add, rename, and delete Swift source files through Appwright's `ProjectStore` with manifest updates.
+- [x] Configure project name, bundle ID, target SDK, Swift mode, concurrency checking, optimization, and custom flags from the Appwright manifest.
+- [x] Start a native project from an app brief, then produce local-AI proposals for review before source files are changed.
+- [x] Bundle and show open-source license notices in the app's About screen.
 - [x] Expose Appwright's device SDK catalog through a Sharky-facing adapter.
 - [x] Keep Appwright manifests, build state and agent checkpoints out of Sharky's source editor and local-model context.
 - [ ] Integrate Appwright's on-device Swift compiler and SDK installation flow.
@@ -51,7 +54,7 @@ Sharky is evolving into a native iPhone app studio: describe an app, let a codin
 3. **AI:** local GGUF inference and optional Apple Foundation Models, with a path to connect the coding agent to the full project/build-fix loop.
 4. **Signing:** import the user's own `.p12` certificate on the iPhone. Certificates and passwords must never be committed to the repository.
 
-The GitHub Actions build remains a development fallback until the on-device engine is integrated and validated. The Sharky app target links Appwright's `EditRunKit` and `AgentKit` packages. Sharky can create and persist native projects using Appwright's `ProjectStore` and templates, and manage Swift source files with manifest-safe add/rename/delete operations. The compiler pipeline, ToolchainKit, LiveContainer guest runtime, and IPA export still require host-level integration; see [APPWRIGHT_INTEGRATION.md](docs/APPWRIGHT_INTEGRATION.md).
+The GitHub Actions build remains a development fallback until the on-device engine is integrated and validated. The Sharky app target links Appwright's `EditRunKit` and `AgentKit` packages. Sharky can create and persist native projects using Appwright's `ProjectStore` and templates, manage Swift source files with manifest-safe add/rename/delete operations, and edit compiler settings in Appwright's project manifest. A project brief can seed a native project and start a reviewed on-device coding proposal. The compiler pipeline, ToolchainKit, LiveContainer guest runtime, and IPA export still require host-level integration; see [APPWRIGHT_INTEGRATION.md](docs/APPWRIGHT_INTEGRATION.md).
 
 ## Local AI documentation
 
