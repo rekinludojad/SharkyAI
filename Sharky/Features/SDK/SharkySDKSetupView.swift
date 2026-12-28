@@ -76,11 +76,22 @@ struct SharkySDKSetupView: View {
                     SharkyAppleSignInSheet(url: url) { cookie in
                         library.signedIn(cookie)
                     }
+                } else if library.signInVersion != nil {
+                    VStack(spacing: 12) {
+                        ProgressView()
+                            .tint(SharkyTheme.primary)
+                        Text("Preparing the Apple sign-in session…")
+                            .font(.system(size: 11))
+                            .foregroundStyle(SharkyTheme.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(30)
+                    .background(SharkyTheme.background)
                 } else {
                     ContentUnavailableView(
                         "Apple sign-in unavailable",
                         systemImage: "person.crop.circle.badge.exclamationmark",
-                        description: Text("The pinned SDK index could not be loaded from the app bundle.")
+                        description: Text("The SDK download request has no active sign-in version.")
                     )
                 }
             }
