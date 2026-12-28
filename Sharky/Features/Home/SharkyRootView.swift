@@ -3,6 +3,7 @@ import SwiftUI
 struct SharkyRootView: View {
     @State private var selectedTab: SharkyTab = .build
     @State private var prompt = ""
+    @State private var pendingProjectPrompt: String?
     @State private var modelStore = SharkyModelStore()
 
     var body: some View {
@@ -13,7 +14,7 @@ struct SharkyRootView: View {
                 Group {
                     switch selectedTab {
                     case .build: buildHome
-                    case .projects: SharkyWorkspaceView(modelStore: modelStore)
+                    case .projects: SharkyWorkspaceView(modelStore: modelStore, pendingProjectPrompt: $pendingProjectPrompt)
                     case .models: SharkyModelsView(modelStore: modelStore)
                     case .activity:
                         ContentUnavailableView("Build activity", systemImage: "waveform.path", description: Text("Build logs and agent actions will appear here when the build engine is connected."))
@@ -205,11 +206,18 @@ struct SharkyRootView: View {
                     .foregroundStyle(SharkyTheme.secondary)
                 Spacer()
                 Button {
+                    let request = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !request.isEmpty else {
+                        withAnimation(SharkyTheme.soft) { selectedTab = .projects }
+                        return
+                    }
+                    pendingProjectPrompt = request
+                    prompt = ""
                     withAnimation(SharkyTheme.soft) { selectedTab = .projects }
                 } label: {
                     HStack(spacing: 7) {
-                        Text("Open workspace")
-                        Image(systemName: "arrow.up.right")
+                        Text("Create project")
+                        Image(systemName: "arrow.right")
                     }
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(SharkyTheme.background)
@@ -218,6 +226,7 @@ struct SharkyRootView: View {
                     .background(SharkyTheme.primary, in: Capsule())
                 }
                 .buttonStyle(SharkyPressStyle())
+                .disabled(prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding(17)
