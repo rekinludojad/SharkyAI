@@ -1,6 +1,7 @@
 import AgentKit
 import EditRunKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SharkyBuildActivityView: View {
     let project: Project
@@ -8,6 +9,13 @@ struct SharkyBuildActivityView: View {
     let onInstallSDK: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var runCoordinator = SharkyGuestRunCoordinator()
+    @State private var isShowingGuest = false
+    @State private var isPickingCertificate = false
+    @State private var isShowingCertificatePassword = false
+    @State private var pendingCertificateData: Data?
+    @State private var certificatePassword = ""
+    @State private var certificateError: String?
 
     var body: some View {
         NavigationStack {
@@ -20,6 +28,9 @@ struct SharkyBuildActivityView: View {
                     }
                     if let outcome = coordinator.outcome {
                         outcomeCard(outcome)
+                        if let guest = outcome.guest, outcome.succeeded {
+                            guestRuntimeCard(guest)
+                        }
                     }
                     if !coordinator.logs.isEmpty {
                         logCard
@@ -34,6 +45,47 @@ struct SharkyBuildActivityView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                 }
+            }
+            .fileImporter(
+                isPresented: $isPickingCertificate,
+                allowedContentTypes: [.pkcs12, .data],
+                allowsMultipleSelection: false
+            ) { result in
+                switch result {
+                case .success(let url):
+                    Task {
+                        do {
+                            pendingCertificateData = try await P12FileReader.read(url)
+                            isShowingCertificatePassword = true
+                        } catch {
+                            certificateError = error.localizedDescription
+                        }
+                    }
+                case .failure(let error):
+                    if (error as? CocoaError)?.code != .userCancelled {
+                        certificateError = error.localizedDescription
+                    }
+                }
+            }
+            .sheet(isPresented: $isShowingCertificatePassword) {
+                certificatePasswordSheet
+            }
+            .sheet(isPresented: $isShowingGuest, onDismiss: { runCoordinator.stop() }) {
+                if let controller = runCoordinator.controller {
+                    SharkyGuestControllerHost(controller: controller)
+                        .ignoresSafeArea()
+                        .preferredColorScheme(.dark)
+                } else {
+                    ContentUnavailableView("App stopped", systemImage: "app")
+                }
+            }
+            .alert("Certificate import", isPresented: Binding(
+                get: { certificateError != nil },
+                set: { if !$0 { certificateError = nil } }
+            )) {
+                Button("OK", role: .cancel) { certificateError = nil }
+            } message: {
+                Text(certificateError ?? "")
             }
         }
         .preferredColorScheme(.dark)
@@ -144,7 +196,7 @@ struct SharkyBuildActivityView: View {
                         .font(.system(size: 9, design: .monospaced))
                         .foregroundStyle(SharkyTheme.secondary)
                         .textSelection(.enabled)
-                    Text("Temporary build output only. Launch and signing are not enabled.")
+                    Text("Temporary app bundle created by the on-device compiler.")
                         .font(.system(size: 10))
                         .foregroundStyle(SharkyTheme.secondary)
                 }
@@ -173,6 +225,128 @@ struct SharkyBuildActivityView: View {
         }
         .padding(15)
         .background(SharkyTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+
+    private func guestRuntimeCard(_ guest: BuildOutcome.Guest) -> some View {
+        let services = SharkyRuntimeServices.shared
+        return VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 8) {
+                Image(systemName: "play.rectangle.fill")
+                    .foregroundStyle(SharkyTheme.accent)
+                Text("RUN ON THIS IPHONE")
+                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    .tracking(0.9)
+                    .foregroundStyle(SharkyTheme.secondary)
+                Spacer()
+                Text(services.hasCertificate ? "CERTIFICATE READY" : "CERTIFICATE NEEDED")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .foregroundStyle(services.hasCertificate ? SharkyTheme.mint : SharkyTheme.warning)
+            }
+
+            if services.hasCertificate {
+                Text("Signing identity · Team \(services.teamID ?? "verified")")
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(SharkyTheme.secondary)
+                Button {
+                    Task {
+                        await runCoordinator.run(appPath: guest.appPath, bundleID: project.bundleID)
+                        if runCoordinator.controller != nil { isShowingGuest = true }
+                    }
+                } label: {
+                    HStack {
+                        if runCoordinator.isPreparing { ProgressView().tint(SharkyTheme.background) }
+                        else { Image(systemName: "play.fill") }
+                        Text(runCoordinator.isPreparing ? "Preparing app…" : "Run app")
+                        Spacer()
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(SharkyTheme.background)
+                    .padding(.horizontal, 15)
+                    .frame(height: 46)
+                    .background(SharkyTheme.primary, in: Capsule())
+                }
+                .buttonStyle(SharkyPressStyle())
+                .disabled(runCoordinator.isPreparing || services.runtime.extensionBundleID == nil)
+            } else {
+                Text("Import your own .p12 certificate directly on this iPhone. The file and password are stored in the device Keychain, never in the repository.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(SharkyTheme.secondary)
+                Button {
+                    isPickingCertificate = true
+                } label: {
+                    Label("Import .p12 certificate", systemImage: "key.horizontal")
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 43)
+                }
+                .buttonStyle(.bordered)
+                .tint(SharkyTheme.primary)
+            }
+
+            if services.runtime.extensionBundleID == nil {
+                Text("LiveProcess extension is missing from this build. The guest runtime cannot start until the extension target is embedded.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(SharkyTheme.warning)
+            }
+            Text(runCoordinator.status)
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundStyle(SharkyTheme.secondary)
+            if let error = runCoordinator.error {
+                Text(error)
+                    .font(.system(size: 10))
+                    .foregroundStyle(SharkyTheme.warning)
+                    .textSelection(.enabled)
+            }
+        }
+        .padding(15)
+        .background(SharkyTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var certificatePasswordSheet: some View {
+        NavigationStack {
+            Form {
+                Section("Certificate password") {
+                    SecureField("Password for .p12", text: $certificatePassword)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Text("The password is used only to validate and store the certificate in this iPhone's Keychain.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Section {
+                    Button("Validate and import") {
+                        guard let data = pendingCertificateData else { return }
+                        Task {
+                            do {
+                                try await SharkyRuntimeServices.shared.importCertificate(
+                                    data: data,
+                                    password: certificatePassword
+                                )
+                                pendingCertificateData = nil
+                                certificatePassword = ""
+                                isShowingCertificatePassword = false
+                            } catch {
+                                certificateError = error.localizedDescription
+                            }
+                        }
+                    }
+                    .disabled(pendingCertificateData == nil || certificatePassword.isEmpty)
+                }
+            }
+            .navigationTitle("Import signing certificate")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        pendingCertificateData = nil
+                        certificatePassword = ""
+                        isShowingCertificatePassword = false
+                    }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .presentationDetents([.medium, .large])
     }
 
     private var logCard: some View {
