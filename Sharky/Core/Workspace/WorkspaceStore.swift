@@ -13,6 +13,19 @@ struct SharkyAppliedFileBackup: Identifiable, Sendable {
     let relativePath: String
     let originalContent: String
     let appliedContent: String
+    let operation: SharkyFileChangeOperation
+
+    init(
+        relativePath: String,
+        originalContent: String,
+        appliedContent: String,
+        operation: SharkyFileChangeOperation = .replace
+    ) {
+        self.relativePath = relativePath
+        self.originalContent = originalContent
+        self.appliedContent = appliedContent
+        self.operation = operation
+    }
 }
 
 /// File operations for a user-selected project directory.
@@ -95,6 +108,38 @@ struct SharkyWorkspaceStore: Sendable {
         return try readTextFile(at: url)
     }
 
+    /// Returns the contents of a registered app source, or nil when the name is safe for a new app source.
+    /// Orphaned on-disk files are rejected instead of being silently adopted into the manifest.
+    func readProjectFileOrNil(relativePath: String) throws -> String? {
+        guard !relativePath.contains("/") else { throw SharkyWorkspaceError.fileOutsideProject }
+        let url = try validatedRelativeURL(relativePath, requiringManifestMember: false)
+
+        guard let library = AppwrightProjectLibrary.locate(at: project.rootURL) else {
+            // Ordinary workspace folders still support reviewed replacement edits. Only
+            // source creation requires an Appwright manifest so the build target can be updated.
+            guard FileManager.default.fileExists(atPath: url.path) else {
+                throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
+            }
+            return try readTextFile(at: url)
+        }
+
+        let manifest = try persistedManifest(for: library)
+        if manifest.fileOrder.contains(relativePath) {
+            return try readTextFile(at: url)
+        }
+        if manifest.fileOrder.contains(where: { $0.caseInsensitiveCompare(relativePath) == .orderedSame }) {
+            throw SharkyWorkspaceError.fileNotInProjectManifest(relativePath)
+        }
+        guard !FileManager.default.fileExists(atPath: url.path) else {
+            throw SharkyWorkspaceError.fileNotInProjectManifest(relativePath)
+        }
+        guard case .app = try library.store.projectPath(relativePath) else {
+            throw SharkyWorkspaceError.fileOutsideProject
+        }
+        try ensureNoUntrackedSwiftSources(in: library, manifest: manifest)
+        return nil
+    }
+
     func writeTextFile(_ text: String, to url: URL) throws {
         let safeURL = try validatedURL(for: url)
         let values = try safeURL.resourceValues(forKeys: [.isDirectoryKey])
@@ -172,42 +217,83 @@ struct SharkyWorkspaceStore: Sendable {
         }
     }
 
-    /// Apply only explicitly approved edits. Existing contents are checked before any write.
-    /// If one write fails, all earlier writes in this transaction are restored.
+    /// Apply only explicitly approved changes. Existing contents and new-file collisions are checked before the first write.
+    /// New sources are inserted through Appwright's ProjectStore so project.json remains authoritative.
     func applyApprovedChanges(_ changes: [SharkyFileChange]) throws -> [SharkyAppliedFileBackup] {
         let approved = changes.filter { $0.approval == .approved && $0.hasChanges }
         guard !approved.isEmpty else { throw SharkyWorkspaceError.noApprovedChanges }
 
         var seenPaths = Set<String>()
-        var prepared: [(change: SharkyFileChange, url: URL)] = []
+        var prepared: [(change: SharkyFileChange, url: URL, library: AppwrightProjectLibrary?)] = []
         for change in approved {
             guard seenPaths.insert(change.relativePath).inserted else {
                 throw SharkyWorkspaceError.duplicateChangePath
             }
-            let url = try validatedRelativeURL(change.relativePath)
-            let current = try readTextFile(at: url)
-            guard current == change.originalContent else {
-                throw SharkyWorkspaceError.projectChangedSincePlan(change.relativePath)
+
+            switch change.operation {
+            case .replace:
+                let url = try validatedRelativeURL(change.relativePath)
+                let current = try readTextFile(at: url)
+                guard current == change.originalContent else {
+                    throw SharkyWorkspaceError.projectChangedSincePlan(change.relativePath)
+                }
+                prepared.append((change, url, nil))
+
+            case .create:
+                guard change.originalContent.isEmpty else {
+                    throw SharkyWorkspaceError.projectChangedSincePlan(change.relativePath)
+                }
+                let (url, library) = try validatedNewAppwrightFile(change.relativePath)
+                prepared.append((change, url, library))
             }
-            prepared.append((change, url))
         }
 
         var backups: [SharkyAppliedFileBackup] = []
         do {
             for item in prepared {
-                try writeTextFile(item.change.proposedContent, to: item.url)
-                backups.append(
-                    SharkyAppliedFileBackup(
-                        relativePath: item.change.relativePath,
-                        originalContent: item.change.originalContent,
-                        appliedContent: item.change.proposedContent
+                switch item.change.operation {
+                case .replace:
+                    try writeTextFile(item.change.proposedContent, to: item.url)
+                    backups.append(
+                        SharkyAppliedFileBackup(
+                            relativePath: item.change.relativePath,
+                            originalContent: item.change.originalContent,
+                            appliedContent: item.change.proposedContent,
+                            operation: .replace
+                        )
                     )
-                )
+
+                case .create:
+                    guard let library = item.library else {
+                        throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
+                    }
+                    _ = try library.store.addFile(
+                        project.id,
+                        name: item.change.relativePath,
+                        contents: item.change.proposedContent
+                    )
+                    backups.append(
+                        SharkyAppliedFileBackup(
+                            relativePath: item.change.relativePath,
+                            originalContent: "",
+                            appliedContent: item.change.proposedContent,
+                            operation: .create
+                        )
+                    )
+                }
             }
         } catch {
             for backup in backups.reversed() {
-                if let url = try? validatedRelativeURL(backup.relativePath) {
-                    try? writeTextFile(backup.originalContent, to: url)
+                switch backup.operation {
+                case .replace:
+                    if let url = try? validatedRelativeURL(backup.relativePath) {
+                        try? writeTextFile(backup.originalContent, to: url)
+                    }
+                case .create:
+                    if let (url, library) = try? registeredAppwrightFile(backup.relativePath),
+                       (try? readTextFile(at: url)) == backup.appliedContent {
+                        try? library.deleteFile(backup.relativePath, from: project.id)
+                    }
                 }
             }
             throw SharkyWorkspaceError.transactionFailed(error.localizedDescription)
@@ -215,35 +301,150 @@ struct SharkyWorkspaceStore: Sendable {
         return backups
     }
 
-    /// Restore the previous version only if no one has changed the applied file since.
+    /// Restore the previous state only if no one has changed the applied file since.
     func rollback(_ backups: [SharkyAppliedFileBackup]) throws {
-        var prepared: [(backup: SharkyAppliedFileBackup, url: URL)] = []
+        var prepared: [(backup: SharkyAppliedFileBackup, url: URL, library: AppwrightProjectLibrary?)] = []
         for backup in backups.reversed() {
-            let url = try validatedRelativeURL(backup.relativePath)
-            let current = try readTextFile(at: url)
-            guard current == backup.appliedContent else {
-                throw SharkyWorkspaceError.rollbackConflict(backup.relativePath)
+            switch backup.operation {
+            case .replace:
+                let url = try validatedRelativeURL(backup.relativePath)
+                let current = try readTextFile(at: url)
+                guard current == backup.appliedContent else {
+                    throw SharkyWorkspaceError.rollbackConflict(backup.relativePath)
+                }
+                prepared.append((backup, url, nil))
+
+            case .create:
+                let (url, library) = try registeredAppwrightFile(backup.relativePath)
+                let current = try readTextFile(at: url)
+                guard current == backup.appliedContent else {
+                    throw SharkyWorkspaceError.rollbackConflict(backup.relativePath)
+                }
+                prepared.append((backup, url, library))
             }
-            prepared.append((backup, url))
         }
 
         var restored: [SharkyAppliedFileBackup] = []
         do {
             for item in prepared {
-                try writeTextFile(item.backup.originalContent, to: item.url)
+                switch item.backup.operation {
+                case .replace:
+                    try writeTextFile(item.backup.originalContent, to: item.url)
+                case .create:
+                    guard let library = item.library else {
+                        throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
+                    }
+                    try library.deleteFile(item.backup.relativePath, from: project.id)
+                }
                 restored.append(item.backup)
             }
         } catch {
             for backup in restored.reversed() {
-                if let item = prepared.first(where: { $0.backup.relativePath == backup.relativePath }) {
-                    try? writeTextFile(backup.appliedContent, to: item.url)
+                switch backup.operation {
+                case .replace:
+                    if let url = try? validatedRelativeURL(backup.relativePath) {
+                        try? writeTextFile(backup.appliedContent, to: url)
+                    }
+                case .create:
+                    if let library = AppwrightProjectLibrary.locate(at: project.rootURL) {
+                        try? library.store.addFile(
+                            project.id,
+                            name: backup.relativePath,
+                            contents: backup.appliedContent
+                        )
+                    }
                 }
             }
             throw SharkyWorkspaceError.transactionFailed(error.localizedDescription)
         }
     }
 
-    private func validatedRelativeURL(_ relativePath: String) throws -> URL {
+    private func validatedRelativeURL(
+        _ relativePath: String,
+        requiringManifestMember: Bool = true
+    ) throws -> URL {
+        try validateRelativePathSyntax(relativePath)
+        let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
+
+        if requiringManifestMember, let library = AppwrightProjectLibrary.locate(at: root) {
+            let manifest = try persistedManifest(for: library)
+            guard !relativePath.contains("/"),
+                  manifest.fileOrder.contains(relativePath) else {
+                throw SharkyWorkspaceError.fileNotInProjectManifest(relativePath)
+            }
+        }
+
+        let candidate = URL(fileURLWithPath: relativePath, relativeTo: root).standardizedFileURL
+        let attributes = try? FileManager.default.attributesOfItem(atPath: candidate.path)
+        if let fileType = attributes?[.type] as? FileAttributeType, fileType == .typeSymbolicLink {
+            throw SharkyWorkspaceError.fileOutsideProject
+        }
+        return try validatedURL(for: candidate)
+    }
+
+    /// ProjectStore.load() adopts every root-level .swift file into fileOrder.
+    /// Refuse to call its add/delete methods while orphaned sources exist, so a tool call cannot
+    /// turn an unrelated file into a managed build input as a side effect.
+    private func ensureNoUntrackedSwiftSources(
+        in library: AppwrightProjectLibrary,
+        manifest: Project
+    ) throws {
+        let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
+        let onDisk = try FileManager.default.contentsOfDirectory(atPath: root.path)
+            .filter { $0.hasSuffix(".swift") && !$0.hasPrefix(".") }
+        let registered = Set(manifest.fileOrder)
+        if let orphan = onDisk.first(where: { !registered.contains($0) }) {
+            throw SharkyWorkspaceError.fileNotInProjectManifest(orphan)
+        }
+    }
+
+    private func validatedNewAppwrightFile(_ relativePath: String) throws -> (URL, AppwrightProjectLibrary) {
+        try validateRelativePathSyntax(relativePath)
+        guard !relativePath.contains("/") else {
+            throw SharkyWorkspaceError.fileOutsideProject
+        }
+        let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
+        guard let library = AppwrightProjectLibrary.locate(at: root) else {
+            throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
+        }
+        let manifest = try persistedManifest(for: library)
+        try ensureNoUntrackedSwiftSources(in: library, manifest: manifest)
+        guard case .app = try library.store.projectPath(relativePath) else {
+            throw SharkyWorkspaceError.fileOutsideProject
+        }
+        guard !manifest.fileOrder.contains(where: { $0.caseInsensitiveCompare(relativePath) == .orderedSame }) else {
+            throw SharkyWorkspaceError.projectFileAlreadyExists(relativePath)
+        }
+        let url = try validatedRelativeURL(relativePath, requiringManifestMember: false)
+        guard !FileManager.default.fileExists(atPath: url.path) else {
+            throw SharkyWorkspaceError.fileNotInProjectManifest(relativePath)
+        }
+        return (url, library)
+    }
+
+    private func registeredAppwrightFile(_ relativePath: String) throws -> (URL, AppwrightProjectLibrary) {
+        let url = try validatedRelativeURL(relativePath)
+        guard let library = AppwrightProjectLibrary.locate(at: project.rootURL) else {
+            throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
+        }
+        let manifest = try persistedManifest(for: library)
+        try ensureNoUntrackedSwiftSources(in: library, manifest: manifest)
+        return (url, library)
+    }
+
+    private func persistedManifest(for library: AppwrightProjectLibrary) throws -> Project {
+        let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
+        let manifestURL = root.appendingPathComponent(ProjectStore.manifestName)
+        let data = try Data(contentsOf: manifestURL)
+        let manifest = try JSONDecoder().decode(Project.self, from: data)
+        guard manifest.id == project.id,
+              library.directory(for: manifest).standardizedFileURL.resolvingSymlinksInPath() == root else {
+            throw SharkyWorkspaceError.projectNotFound
+        }
+        return manifest
+    }
+
+    private func validateRelativePathSyntax(_ relativePath: String) throws {
         let components = relativePath.split(separator: "/", omittingEmptySubsequences: false)
         guard !relativePath.isEmpty,
               !relativePath.hasPrefix("/"),
@@ -252,25 +453,6 @@ struct SharkyWorkspaceStore: Sendable {
               components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
             throw SharkyWorkspaceError.fileOutsideProject
         }
-
-        let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
-        if let library = AppwrightProjectLibrary.locate(at: root) {
-            // Do not call ProjectStore.load here. Appwright load() reconciles all on-disk
-            // Swift files into fileOrder, which would silently adopt an orphan before
-            // the approval check. Read the persisted manifest snapshot instead.
-            let manifestURL = root.appendingPathComponent(ProjectStore.manifestName)
-            let data = try Data(contentsOf: manifestURL)
-            let manifest = try JSONDecoder().decode(Project.self, from: data)
-            guard manifest.id == project.id,
-                  library.directory(for: manifest).standardizedFileURL.resolvingSymlinksInPath() == root,
-                  !relativePath.contains("/"),
-                  manifest.fileOrder.contains(relativePath) else {
-                throw SharkyWorkspaceError.fileNotInProjectManifest(relativePath)
-            }
-        }
-
-        let candidate = URL(fileURLWithPath: relativePath, relativeTo: root).standardizedFileURL
-        return try validatedURL(for: candidate)
     }
 
     private func validatedURL(for url: URL) throws -> URL {

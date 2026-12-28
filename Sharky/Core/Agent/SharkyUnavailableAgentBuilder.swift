@@ -40,7 +40,7 @@ enum SharkyLocalAgentPolicy {
             case "write_file":
                 return ToolSpec(
                     name: tool.name,
-                    description: "Propose a complete replacement for an EXISTING Swift source file. Sharky intercepts this request and opens a review; it is NOT written automatically. Existing files only. To add a new file, ask the user to create it with Add Swift file.",
+                    description: "Propose a complete replacement for an existing Swift app source, or propose a new root-level Swift app source file. Sharky intercepts this request and opens a review; it is NOT written automatically. New files are added to Appwright's project manifest only after explicit approval.",
                     inputSchema: tool.inputSchema
                 )
             case "edit_file":
@@ -57,7 +57,7 @@ enum SharkyLocalAgentPolicy {
         SHARKY REVIEW GATE:
         write_file and edit_file are proposal tools, not direct file operations.
         They are intercepted by Sharky's local backend before AgentKit's project executor.
-        Only propose changes to existing Swift source files. A proposal opens a review screen.
+        Only propose changes to root-level Swift app source files. write_file may propose a new source file; Sharky adds it through Appwright's ProjectStore only after explicit approval.
         Never say a change was saved or applied until the user explicitly approves it.
         Do not use any delete, package, asset, network, build, test or run capability.
         """

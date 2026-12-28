@@ -80,22 +80,47 @@ final class SharkyReviewGatedAgentBackendTests: XCTestCase {
         XCTAssertThrowsError(try backend.makeProposal(toolName: "write_file", arguments: arguments))
     }
 
-    func testDoesNotAllowWriteFileToCreateANewFile() throws {
-        let (root, store) = try makeWorkspace()
+    func testWriteFileForNewAppwrightSourceCreatesOnlyAfterApprovalAndSupportsUndo() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Sharky-New-Source-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
+        let library = AppwrightProjectLibrary(root: root.appendingPathComponent("Projects", isDirectory: true))
+        let project = try library.create(name: "New Source Test", template: .blank)
+        let projectRoot = library.directory(for: project)
+        let store = SharkyWorkspaceStore(
+            project: SharkyProject(id: project.id, name: project.name, rootURL: projectRoot)
+        )
         let backend = SharkyLlamaAgentBackend(
             modelURL: root.appendingPathComponent("unused.gguf"),
             modelID: "test-model",
             workspaceStore: store
         )
-        let arguments = JSONValue.object([
-            "name": .string("NewView.swift"),
-            "contents": .string("struct NewView {}")
+        let name = "FeatureView.swift"
+        let source = "import SwiftUI\nstruct FeatureView: View { var body: some View { Text(\"Hello\") } }\n"
+        let fileURL = projectRoot.appendingPathComponent(name)
+        let args = JSONValue.object([
+            "name": .string(name),
+            "contents": .string(source)
         ])
 
-        XCTAssertThrowsError(try backend.makeProposal(toolName: "write_file", arguments: arguments))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("NewView.swift").path))
+        let proposal = try backend.makeProposal(toolName: "write_file", arguments: args)
+        XCTAssertEqual(proposal.operation, .create)
+        XCTAssertEqual(proposal.originalContent, "")
+        XCTAssertEqual(proposal.proposedContent, source)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+
+        var approved = proposal
+        approved.approval = .approved
+        let backups = try store.applyApprovedChanges([approved])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+        XCTAssertEqual(try String(contentsOf: fileURL, encoding: .utf8), source)
+        XCTAssertTrue(try library.load(project.id).fileOrder.contains(name))
+
+        try store.rollback(backups)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+        let listedProject = try XCTUnwrap(library.store.list().projects.first(where: { $0.id == project.id }))
+        XCTAssertFalse(listedProject.fileOrder.contains(name))
     }
 
 
@@ -200,6 +225,18 @@ final class SharkyReviewGatedAgentBackendTests: XCTestCase {
             )
         )
         XCTAssertEqual(try String(contentsOf: orphan, encoding: .utf8), orphanContents)
+
+        let newSourceArguments = JSONValue.object([
+            "name": .string("NewFeature.swift"),
+            "contents": .string("struct NewFeature {}")
+        ])
+        XCTAssertThrowsError(try backend.makeProposal(toolName: "write_file", arguments: newSourceArguments))
+        let manifestAfterRejectedCreate = try JSONDecoder().decode(
+            Project.self,
+            from: Data(contentsOf: projectRoot.appendingPathComponent(ProjectStore.manifestName))
+        )
+        XCTAssertFalse(manifestAfterRejectedCreate.fileOrder.contains("Untracked.swift"))
+        XCTAssertFalse(manifestAfterRejectedCreate.fileOrder.contains("NewFeature.swift"))
 
         let bypassAttempt = SharkyFileChange(
             relativePath: "Untracked.swift",

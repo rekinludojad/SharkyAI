@@ -213,9 +213,15 @@ struct SharkyAgentProposalReviewView: View {
                                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(SharkyTheme.primary)
                                     .multilineTextAlignment(.leading)
-                                Text("\(change.originalContent.split(separator: "\n", omittingEmptySubsequences: false).count) → \(change.proposedContent.split(separator: "\n", omittingEmptySubsequences: false).count) lines")
-                                    .font(.system(size: 9, design: .monospaced))
-                                    .foregroundStyle(SharkyTheme.secondary)
+                                if change.operation == .create {
+                                    Text("NEW SOURCE · \(change.proposedContent.split(separator: "\n", omittingEmptySubsequences: false).count) lines")
+                                        .font(.system(size: 9, design: .monospaced))
+                                        .foregroundStyle(SharkyTheme.mint)
+                                } else {
+                                    Text("\(change.originalContent.split(separator: "\n", omittingEmptySubsequences: false).count) → \(change.proposedContent.split(separator: "\n", omittingEmptySubsequences: false).count) lines")
+                                        .font(.system(size: 9, design: .monospaced))
+                                        .foregroundStyle(SharkyTheme.secondary)
+                                }
                             }
                             Spacer(minLength: 0)
                         }
@@ -223,15 +229,19 @@ struct SharkyAgentProposalReviewView: View {
                     }
                     .buttonStyle(.plain)
 
-                    DisclosureGroup("Preview original and proposed source") {
-                        VStack(alignment: .leading, spacing: 7) {
-                            sourcePreview(title: "CURRENT", content: change.originalContent)
-                            sourcePreview(title: "PROPOSED", content: change.proposedContent)
+                    if change.operation == .create {
+                        sourcePreview(title: "NEW SOURCE · NOT WRITTEN", content: change.proposedContent)
+                    } else {
+                        DisclosureGroup("Preview original and proposed source") {
+                            VStack(alignment: .leading, spacing: 7) {
+                                sourcePreview(title: "CURRENT", content: change.originalContent)
+                                sourcePreview(title: "PROPOSED", content: change.proposedContent)
+                            }
+                            .padding(.top, 8)
                         }
-                        .padding(.top, 8)
+                        .font(.system(size: 10, weight: .medium))
+                        .tint(SharkyTheme.accent)
                     }
-                    .font(.system(size: 10, weight: .medium))
-                    .tint(SharkyTheme.accent)
                 }
                 .padding(11)
                 .background(SharkyTheme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
