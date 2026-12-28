@@ -154,8 +154,12 @@ struct SharkyWorkspaceStore: Sendable {
         try Data(text.utf8).write(to: safeURL, options: .atomic)
     }
 
-    /// Collect a small, deterministic, text-only slice of the project for local inference.
-    func projectContext(maxFiles: Int = 8, maxTotalBytes: Int = 16_000) throws -> [SharkyProjectContextFile] {
+    /// Indexes every eligible text source, then keeps the most relevant complete files within the
+    /// model-context byte budget. There is deliberately no file-count or per-file 5 KB ceiling.
+    func projectContext(matching request: String, maxTotalBytes: Int = 32_000) throws -> [SharkyProjectContextFile] {
+        let byteBudget = max(0, maxTotalBytes)
+        guard byteBudget > 0 else { return [] }
+
         let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
         guard FileManager.default.fileExists(atPath: root.path) else {
             throw SharkyWorkspaceError.projectNotFound
@@ -174,52 +178,97 @@ struct SharkyWorkspaceStore: Sendable {
             ? ["project.json", "last-build.json", "last-launch.json", "Packages.resolved"]
             : []
         let agentStateDirectory = root.appendingPathComponent("agent", isDirectory: true).standardizedFileURL
-        var collected: [SharkyProjectContextFile] = []
-        var consumedBytes = 0
+        let requestTerms = Set(
+            request.lowercased()
+                .split { !$0.isLetter && !$0.isNumber }
+                .map(String.init)
+                .filter { $0.count >= 3 }
+        )
 
-        while let candidate = enumerator.nextObject() as? URL {
-            let values = try? candidate.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey])
+        struct Candidate {
+            let file: SharkyProjectContextFile
+            let byteCount: Int
+            let score: Int
+        }
+
+        var selected: [Candidate] = []
+        var selectedByteCount = 0
+
+        while let candidateURL = enumerator.nextObject() as? URL {
+            let values = try? candidateURL.resourceValues(
+                forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]
+            )
+
             if values?.isSymbolicLink == true {
                 enumerator.skipDescendants()
                 continue
             }
 
             if values?.isDirectory == true {
-                if excludedDirectories.contains(candidate.lastPathComponent) || (isManagedAppwrightProject && candidate.standardizedFileURL == agentStateDirectory) {
+                if excludedDirectories.contains(candidateURL.lastPathComponent)
+                    || (isManagedAppwrightProject && candidateURL.standardizedFileURL == agentStateDirectory) {
                     enumerator.skipDescendants()
                 }
                 continue
             }
 
-            let parent = candidate.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
-            let isManagedRootFile = parent == root && managedFiles.contains(candidate.lastPathComponent)
-            guard !isManagedRootFile, textExtensions.contains(candidate.pathExtension.lowercased()) else { continue }
-            let safeURL = candidate.standardizedFileURL.resolvingSymlinksInPath()
+            guard textExtensions.contains(candidateURL.pathExtension.lowercased()) else { continue }
+            let parent = candidateURL.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
+            guard !(parent == root && managedFiles.contains(candidateURL.lastPathComponent)) else { continue }
+
+            let declaredSize = values?.fileSize ?? 0
+            guard declaredSize > 0, declaredSize <= byteBudget else { continue }
+
+            let safeURL = candidateURL.standardizedFileURL.resolvingSymlinksInPath()
             guard isInsideProject(safeURL, root: root) else { continue }
+            guard let text = try? readTextFile(at: safeURL) else { continue }
 
-            let fileSize = values?.fileSize ?? 0
-            guard fileSize > 0, fileSize <= 5_000,
-                  consumedBytes + fileSize <= maxTotalBytes else { continue }
-
-            guard let text = try? readTextFile(at: safeURL),
-                  text.utf8.count <= 5_000 else { continue }
+            let actualSize = text.utf8.count
+            guard actualSize > 0, actualSize <= byteBudget else { continue }
 
             let rootPrefix = root.path.hasSuffix("/") ? root.path : root.path + "/"
             guard safeURL.path.hasPrefix(rootPrefix) else { continue }
             let relativePath = String(safeURL.path.dropFirst(rootPrefix.count))
             guard !relativePath.isEmpty else { continue }
-            collected.append(SharkyProjectContextFile(relativePath: relativePath, content: text))
-            consumedBytes += text.utf8.count
 
-            if collected.count >= maxFiles { break }
+            let pathLowercased = relativePath.lowercased()
+            let contentLowercased = text.lowercased()
+            let pathMatches = requestTerms.reduce(into: 0) { count, term in
+                if pathLowercased.contains(term) { count += 1 }
+            }
+            let contentMatches = requestTerms.reduce(into: 0) { count, term in
+                if contentLowercased.contains(term) { count += 1 }
+            }
+            let score = (pathMatches * 100) + (contentMatches * 8) + max(0, 30 - contextPriority(relativePath) * 10)
+
+            selected.append(
+                Candidate(
+                    file: SharkyProjectContextFile(relativePath: relativePath, content: text),
+                    byteCount: actualSize,
+                    score: score
+                )
+            )
+            selected.sort {
+                if $0.score != $1.score { return $0.score > $1.score }
+                let lhsPriority = contextPriority($0.file.relativePath)
+                let rhsPriority = contextPriority($1.file.relativePath)
+                if lhsPriority != rhsPriority { return lhsPriority < rhsPriority }
+                return $0.file.relativePath.localizedStandardCompare($1.file.relativePath) == .orderedAscending
+            }
+
+            // Keep only the best-fitting slice as the index walks the project. Memory use stays
+            // bounded by the requested context budget plus at most one candidate file.
+            selectedByteCount = 0
+            var fitting: [Candidate] = []
+            for item in selected {
+                guard item.byteCount <= byteBudget - selectedByteCount else { continue }
+                fitting.append(item)
+                selectedByteCount += item.byteCount
+            }
+            selected = fitting
         }
 
-        return collected.sorted {
-            let lhsPriority = contextPriority($0.relativePath)
-            let rhsPriority = contextPriority($1.relativePath)
-            if lhsPriority != rhsPriority { return lhsPriority < rhsPriority }
-            return $0.relativePath.localizedStandardCompare($1.relativePath) == .orderedAscending
-        }
+        return selected.map(\.file)
     }
 
     /// Apply only explicitly approved changes. Existing contents and new-file collisions are checked before the first write.
@@ -234,10 +283,6 @@ struct SharkyWorkspaceStore: Sendable {
             guard seenPaths.insert(change.relativePath.lowercased()).inserted else {
                 throw SharkyWorkspaceError.duplicateChangePath
             }
-            guard change.proposedContent.utf8.count <= 40_000 else {
-                throw SharkyAgentProposalError.fileTooLarge(change.relativePath)
-            }
-
             switch change.operation {
             case .replace:
                 let url = try validatedRelativeURL(change.relativePath)
