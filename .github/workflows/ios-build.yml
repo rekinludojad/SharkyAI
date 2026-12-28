@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: sharky-ci-\${{ github.event.pull_request.number || github.ref }}
+  group: sharky-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -92,7 +92,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Sharky-iOS-Device-Unsigned
-          path: \${{ runner.temp }}/DerivedData/Build/Products/Release-iphoneos/Sharky.app
+          path: ${{ runner.temp }}/DerivedData/Build/Products/Release-iphoneos/Sharky.app
           if-no-files-found: error
           retention-days: 7
 
