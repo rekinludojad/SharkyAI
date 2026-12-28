@@ -80,6 +80,26 @@ final class SharkyReviewGatedAgentBackendTests: XCTestCase {
         XCTAssertThrowsError(try backend.makeProposal(toolName: "write_file", arguments: arguments))
     }
 
+    func testLibraryLoadRefusesOrphanWithoutAdoptingIt() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Sharky-Load-Orphan-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let library = AppwrightProjectLibrary(root: root.appendingPathComponent("Projects", isDirectory: true))
+        let project = try library.create(name: "Load Orphan Test", template: .blank)
+        let projectRoot = library.directory(for: project)
+        let orphan = projectRoot.appendingPathComponent("UntrackedBeforeOpen.swift")
+        let contents = "struct UntrackedBeforeOpen {}"
+        try contents.write(to: orphan, atomically: true, encoding: .utf8)
+
+        XCTAssertThrowsError(try library.load(project.id))
+
+        let manifestData = try Data(contentsOf: projectRoot.appendingPathComponent(ProjectStore.manifestName))
+        let manifest = try JSONDecoder().decode(Project.self, from: manifestData)
+        XCTAssertFalse(manifest.fileOrder.contains("UntrackedBeforeOpen.swift"))
+        XCTAssertEqual(try String(contentsOf: orphan, encoding: .utf8), contents)
+    }
+
     func testWriteFileForNewAppwrightSourceCreatesOnlyAfterApprovalAndSupportsUndo() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("Sharky-New-Source-\(UUID().uuidString)", isDirectory: true)

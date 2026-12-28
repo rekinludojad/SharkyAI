@@ -255,8 +255,30 @@ struct AppwrightProjectLibrary {
         _ = try store.deleteFile(projectID, name: name)
     }
 
+    /// Loads a managed project only when its persisted Swift source inventory is already
+    /// consistent. ProjectStore.load() reconciles disk files into fileOrder, so call it only
+    /// after a non-mutating manifest/inventory preflight and verify that it did not adopt a
+    /// source that appeared between the preflight and load.
     func load(_ projectID: UUID) throws -> Project {
-        try store.load(projectID)
+        let directory = store.directory(projectID).standardizedFileURL.resolvingSymlinksInPath()
+        let manifestURL = directory.appendingPathComponent(ProjectStore.manifestName)
+        let originalData = try Data(contentsOf: manifestURL)
+        let original = try decodeManifest(originalData, expectedID: projectID, directory: directory)
+        try ensureCleanSourceInventory(original, in: directory)
+
+        let loaded = try store.load(projectID)
+        let reconciledData = try Data(contentsOf: manifestURL)
+        let reconciled = try decodeManifest(reconciledData, expectedID: projectID, directory: directory)
+        guard reconciled.fileOrder == original.fileOrder else {
+            // load() may have reconciled a source that appeared during the operation. Restore
+            // only our own just-written reconciliation, never a later concurrent manifest edit.
+            if (try? Data(contentsOf: manifestURL)) == reconciledData {
+                try? originalData.write(to: manifestURL, options: .atomic)
+            }
+            throw SharkyWorkspaceError.projectChangedSincePlan(ProjectStore.manifestName)
+        }
+        try ensureCleanSourceInventory(reconciled, in: directory)
+        return loaded
     }
 
     func rename(_ projectID: UUID, to name: String) throws -> Project {
