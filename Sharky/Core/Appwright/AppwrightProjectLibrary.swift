@@ -51,4 +51,16 @@ struct AppwrightProjectLibrary {
     func deleteFile(_ name: String, from projectID: UUID) throws {
         _ = try store.deleteFile(projectID, name: name)
     }
+
+    func load(_ projectID: UUID) throws -> Project {
+        try store.load(projectID)
+    }
+
+    func rename(_ projectID: UUID, to name: String) throws -> Project {
+        try store.rename(projectID, to: name)
+    }
+
+    func setBuildSettings(_ settings: BuildSettings, for projectID: UUID) throws -> Project {
+        try store.setBuildSettings(projectID, settings)
+    }
 }
