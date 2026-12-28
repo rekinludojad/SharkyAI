@@ -34,6 +34,8 @@ Sharky is evolving into a native iPhone app studio: describe an app, let a codin
 - [ ] Automated build-log diagnosis and repair loop.
 - [x] Pin Appwright upstream source as a reviewed Git submodule.
 - [ ] Integrate Appwright's reusable EditRunKit package into the Sharky app target.
+- [x] Pin Appwright source and link the reusable `EditRunKit` package into the Sharky app target.
+- [x] Expose Appwright's device SDK catalog through a Sharky-facing adapter.
 - [ ] Integrate Appwright's on-device Swift compiler and SDK installation flow.
 - [ ] Integrate Appwright's guest app runtime, build/run loop, and IPA exporter.
 - [ ] Import and validate a user-owned signing certificate (.p12) on device.
@@ -46,7 +48,7 @@ Sharky is evolving into a native iPhone app studio: describe an app, let a codin
 3. **AI:** local GGUF inference and optional Apple Foundation Models, with a path to connect the coding agent to the full project/build-fix loop.
 4. **Signing:** import the user's own `.p12` certificate on the iPhone. Certificates and passwords must never be committed to the repository.
 
-The GitHub Actions build remains a development fallback until the on-device engine is integrated and validated.
+The GitHub Actions build remains a development fallback until the on-device engine is integrated and validated. The Sharky app target now links Appwright's `EditRunKit` package; this is the reusable core foundation, not yet the full compiler or guest runtime.
 
 ## Local AI documentation
 
