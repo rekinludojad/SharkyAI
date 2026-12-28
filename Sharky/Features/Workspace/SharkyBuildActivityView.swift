@@ -250,7 +250,7 @@ struct SharkyBuildActivityView: View {
                     .foregroundStyle(SharkyTheme.secondary)
                 Button {
                     Task {
-                        await runCoordinator.run(appPath: guest.appPath, bundleID: project.bundleID)
+                        await runCoordinator.run(appPath: guest.appPath, bundleID: guest.bundleId)
                         if runCoordinator.controller != nil { isShowingGuest = true }
                     }
                 } label: {
