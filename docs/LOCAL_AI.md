@@ -27,6 +27,7 @@ This is a small starter model, not a claim that a 1.5B model matches a cloud fro
 - Model files are stored under the app's Application Support directory.
 - Model files are excluded from device backups.
 - Model files are not included in the IPA.
+- llama.cpp is configured to offload model layers to the Apple GPU through its Metal backend where the upstream binary supports it.
 - Prompts and project source passed to llama.cpp are processed locally by the app.
 - A model download contacts the model host only to retrieve the selected file. After the download is complete, inference does not require a network connection.
 

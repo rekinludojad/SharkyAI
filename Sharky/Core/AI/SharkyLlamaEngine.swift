@@ -29,6 +29,8 @@ struct SharkyLlamaEngine {
         defer { llama_backend_free() }
 
         var modelParams = llama_model_default_params()
+        // Offload as many layers as possible to the Apple GPU (Metal backend).
+        modelParams.n_gpu_layers = 99
         guard let model = llama_model_load_from_file(modelPath, modelParams) else {
             throw SharkyLlamaEngineError.modelLoadFailed
         }

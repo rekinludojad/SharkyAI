@@ -43,10 +43,24 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
+      - name: Package unsigned IPA for external signing
+        run: |
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Sharky.app"
+          PACKAGE_ROOT="$RUNNER_TEMP/unsigned-ipa"
+          mkdir -p "$PACKAGE_ROOT/Payload"
+          ditto "$APP_PATH" "$PACKAGE_ROOT/Payload/Sharky.app"
+          (cd "$PACKAGE_ROOT" && /usr/bin/zip -qr "$RUNNER_TEMP/Sharky-Unsigned.ipa" Payload)
       - name: Upload unsigned iPhone app
         uses: actions/upload-artifact@v4
         with:
           name: Sharky-iOS-Device-Unsigned
           path: ${{ runner.temp }}/DerivedData/Build/Products/Release-iphoneos/Sharky.app
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload unsigned IPA for external signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sharky-iOS-Unsigned-IPA
+          path: ${{ runner.temp }}/Sharky-Unsigned.ipa
           if-no-files-found: error
           retention-days: 7

@@ -26,6 +26,7 @@ Sharky is being designed around an Appwright-style workflow: describe an app, le
 - [x] Local single-file coding proposal flow using the selected GGUF model.
 - [x] Manual review before applying a proposal to the editor.
 - [x] GitHub Actions workflow for an unsigned physical-iPhone build.
+- [x] Package the unsigned app as an IPA archive for a separate signing step.
 - [ ] Multi-file project context, structured plan, exact diffs, and transactional apply/rollback.
 - [ ] GitHub repository sync with explicit commit/push approval.
 - [ ] Automated build-log diagnosis and repair loop.
@@ -50,7 +51,7 @@ When upstream source is incorporated, its MIT license and all applicable third-p
 
 ## Build and signing
 
-The XcodeGen project definition resolves the llama.cpp runtime and the GitHub Actions workflow builds for the generic physical iPhone target. The build artifact is unsigned and is not directly installable. Device signing and IPA export require a valid signing identity and provisioning setup. Never commit certificates, private keys, provisioning profiles, or API tokens.
+The XcodeGen project definition resolves the llama.cpp runtime and the GitHub Actions workflow builds for the generic physical iPhone target. The workflow uploads both the unsigned .app and an unsigned .ipa archive with the correct Payload structure. The IPA archive is not directly installable until it is signed. Device signing requires a valid signing identity and provisioning setup. Never commit certificates, private keys, provisioning profiles, or API tokens.
 
 ## Development principles
 
