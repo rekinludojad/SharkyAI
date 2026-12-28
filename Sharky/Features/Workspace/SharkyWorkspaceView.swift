@@ -528,7 +528,7 @@ struct SharkyWorkspaceView: View {
 
     private func createManagedFile() {
         let name = newManagedFileName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard name.count > 6, name.lowercased().hasSuffix(".swift"), !name.contains("/"), !name.contains("\\") else {
+        guard name.count > 6, name.hasSuffix(".swift"), !name.contains("/"), !name.contains("\\") else {
             errorMessage = "Use a simple file name ending in .swift."
             return
         }
@@ -548,7 +548,7 @@ struct SharkyWorkspaceView: View {
 
     private func renameManagedFile(_ file: SharkyProjectFile, to proposedName: String) {
         let name = proposedName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard name.count > 6, name.lowercased().hasSuffix(".swift"), !name.contains("/"), !name.contains("\\") else {
+        guard name.count > 6, name.hasSuffix(".swift"), !name.contains("/"), !name.contains("\\") else {
             errorMessage = "Use a simple file name ending in .swift."
             return
         }
@@ -1141,7 +1141,7 @@ private struct AppwrightFileNameSheet: View {
 
     private var isValid: Bool {
         let value = fileName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return value.count > 6 && value.lowercased().hasSuffix(".swift") && !value.contains("/") && !value.contains("\\")
+        return value.count > 6 && value.hasSuffix(".swift") && !value.contains("/") && !value.contains("\\")
     }
 
     var body: some View {
