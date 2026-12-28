@@ -149,6 +149,60 @@ final class SharkyReviewGatedAgentBackendTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), source)
     }
 
+
+    func testManagedAppwrightProjectAllowsManifestFilesAndRejectsOrphans() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Sharky-Manifest-Gate-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let library = AppwrightProjectLibrary(root: root.appendingPathComponent("Projects", isDirectory: true))
+        let project = try library.create(name: "Manifest Gate Test", template: .blank)
+        let projectRoot = library.directory(for: project)
+        let manifest = try library.load(project.id)
+        let trackedName = try XCTUnwrap(manifest.fileOrder.first)
+        let trackedURL = projectRoot.appendingPathComponent(trackedName)
+        let trackedOriginal = try String(contentsOf: trackedURL, encoding: .utf8)
+
+        let store = SharkyWorkspaceStore(
+            project: SharkyProject(id: project.id, name: project.name, rootURL: projectRoot)
+        )
+        let backend = SharkyLlamaAgentBackend(
+            modelURL: root.appendingPathComponent("unused.gguf"),
+            modelID: "test-model",
+            workspaceStore: store
+        )
+
+        let trackedProposal = try backend.makeProposal(
+            toolName: "write_file",
+            arguments: .object([
+                "name": .string(trackedName),
+                "contents": .string(trackedOriginal + "\n// reviewed proposal")
+            ])
+        )
+        XCTAssertEqual(trackedProposal.relativePath, trackedName)
+
+        let orphan = projectRoot.appendingPathComponent("Untracked.swift")
+        let orphanContents = "struct UntrackedView {}"
+        try orphanContents.write(to: orphan, atomically: true, encoding: .utf8)
+
+        XCTAssertThrowsError(
+            try backend.makeProposal(
+                toolName: "write_file",
+                arguments: .object([
+                    "name": .string("Untracked.swift"),
+                    "contents": .string("struct UntrackedView { var changed = true }")
+                ])
+            )
+        )
+        XCTAssertEqual(try String(contentsOf: orphan, encoding: .utf8), orphanContents)
+
+        var approved = trackedProposal
+        approved.approval = .approved
+        try store.applyApprovedChanges([approved])
+        XCTAssertTrue(try String(contentsOf: trackedURL, encoding: .utf8).hasSuffix("// reviewed proposal"))
+    }
+
+
     private func makeWorkspace() throws -> (URL, SharkyWorkspaceStore) {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("Sharky-Review-Gate-\(UUID().uuidString)", isDirectory: true)

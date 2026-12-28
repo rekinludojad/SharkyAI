@@ -40,6 +40,7 @@ Sharky is evolving into a native iPhone app studio: describe an app, let a codin
 - [x] Add an in-chat project-proposal action that pre-fills from the latest chat request or unsent draft, then routes bounded local-GGUF edits through Sharky's per-file review, stale-content checks, transactional apply, and Undo.
 - [x] Intercept AgentKit `write_file` and `edit_file` calls in the local GGUF backend before they reach the built-in project executor.
 - [x] Turn intercepted existing-file writes/edits into pending Sharky proposals with automatic review-sheet presentation, per-file selection, source preview, stale-content checks, transactional apply, and Undo.
+- [x] Restrict managed Appwright proposals, approval and Undo to manifest-registered app source files; reject orphaned Swift files and unregistered paths.
 - [ ] Add review-gated new-file creation and deletion tools; these remain unavailable.
 - [ ] Connect Appwright's build/repair loop to the on-device compiler and Apple Foundation Models.
 - [x] Create and reopen native SwiftUI projects with Appwright's `ProjectStore` and starter templates.

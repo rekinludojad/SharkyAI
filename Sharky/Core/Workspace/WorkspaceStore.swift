@@ -88,7 +88,7 @@ struct SharkyWorkspaceStore: Sendable {
         return text
     }
 
-    /// Reads an existing project-relative text file after path and symlink confinement checks.
+    /// Reads an existing project-relative text file after path, symlink and Appwright-manifest checks.
     /// AgentKit's proposed mutations use this read-only entry point to capture the original version.
     func readProjectFile(relativePath: String) throws -> String {
         let url = try validatedRelativeURL(relativePath)
@@ -252,7 +252,16 @@ struct SharkyWorkspaceStore: Sendable {
               components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
             throw SharkyWorkspaceError.fileOutsideProject
         }
+
         let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
+        if let library = AppwrightProjectLibrary.locate(at: root) {
+            let manifest = try library.load(project.id)
+            guard !relativePath.contains("/"),
+                  manifest.fileOrder.contains(relativePath) else {
+                throw SharkyWorkspaceError.fileNotInProjectManifest(relativePath)
+            }
+        }
+
         let candidate = URL(fileURLWithPath: relativePath, relativeTo: root).standardizedFileURL
         return try validatedURL(for: candidate)
     }
