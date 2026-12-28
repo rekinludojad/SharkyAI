@@ -75,8 +75,6 @@ targets:
       - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/UIKitHooks.m
       - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/UIKitPrivate+MultitaskSupport.h
       - path: Vendor/Appwright/vendor/LiveContainer/Shim
-      - path: Vendor/Appwright/host/Sources/Runtime/GuestLaunchLog.swift
-      - path: Vendor/Appwright/host/Sources/Runtime/GuestNotifyWatch.swift
     dependencies:
       - package: LlamaSwiftPackage
         product: LlamaSwift
