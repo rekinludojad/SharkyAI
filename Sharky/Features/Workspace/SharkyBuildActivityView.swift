@@ -97,13 +97,13 @@ struct SharkyBuildActivityView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "gearshape.2")
                         .foregroundStyle(SharkyTheme.accent)
-                    Text(phase.rawValue.capitalized)
+                    Text(String(describing: phase).capitalized)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(SharkyTheme.primary)
                 }
             }
             if let package = coordinator.packageProgress {
-                Text("\(package.package) · \(package.module) · \(package.index)/\(package.total)")
+                Text(String(describing: package))
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundStyle(SharkyTheme.secondary)
             }
@@ -118,7 +118,7 @@ struct SharkyBuildActivityView: View {
     private func outcomeCard(_ outcome: BuildOutcome) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Image(systemName: outcome.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                Image(systemName: outcome.status == .succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                     .foregroundStyle(outcome.succeeded ? SharkyTheme.mint : SharkyTheme.warning)
                 Text(outcome.succeeded ? "App bundle created" : statusTitle(outcome.status))
                     .font(.system(size: 13, weight: .semibold))
@@ -159,7 +159,7 @@ struct SharkyBuildActivityView: View {
                         .foregroundStyle(SharkyTheme.secondary)
                     ForEach(Array(outcome.diagnostics.enumerated()), id: \.offset) { _, diagnostic in
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("\(diagnostic.severity.rawValue.uppercased()) · \(diagnostic.file ?? "Project"):\(diagnostic.line):\(diagnostic.column)")
+                            Text("\(String(describing: diagnostic.severity).uppercased()) · \(diagnostic.file ?? "Project"):\(diagnostic.line):\(diagnostic.column)")
                                 .font(.system(size: 9, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(diagnostic.severity == .error ? SharkyTheme.warning : SharkyTheme.secondary)
                             Text(diagnostic.message)
