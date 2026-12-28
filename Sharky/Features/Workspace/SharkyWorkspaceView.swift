@@ -880,6 +880,11 @@ struct SharkyWorkspaceView: View {
 
             if modelStore.selectedModel != nil {
                 Task { await generateProjectPlan() }
+            } else if SharkyAppleCodingAgent().isAvailable,
+                      let firstSource = files.first(where: { !$0.isDirectory && $0.fileExtension == "swift" }) {
+                open(firstSource)
+                agentPrompt = request
+                Task { await generateProposal(for: firstSource) }
             }
         } catch {
             errorMessage = error.localizedDescription
