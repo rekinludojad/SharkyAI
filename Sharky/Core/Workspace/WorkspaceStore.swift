@@ -41,10 +41,7 @@ struct SharkyWorkspaceStore: Sendable {
     }
 
     private var isAppwrightManagedProject: Bool {
-        let manifestURL = project.rootURL.appendingPathComponent(ProjectStore.manifestName)
-        guard let data = try? Data(contentsOf: manifestURL),
-              let manifest = try? JSONDecoder().decode(Project.self, from: data) else { return false }
-        return manifest.id == project.id
+        AppwrightProjectLibrary.locate(at: project.rootURL) != nil
     }
 
     func files(in directory: URL? = nil) throws -> [SharkyProjectFile] {
