@@ -292,7 +292,8 @@ final class ProjectWorkspace {
 
     private static let textExtensions: Set<String> = [
         "swift", "yml", "yaml", "json", "plist", "xcconfig", "xcstrings", "xcprivacy",
-        "entitlements", "md", "txt", "py", "sh", "metal", "toml", "xml", "strings", "csv"
+        "entitlements", "md", "txt", "py", "sh", "metal", "toml", "xml", "strings", "csv",
+        "pbxproj", "xcworkspacedata", "xcscheme", "xcsettings"
     ]
 
     private func copyDirectory(_ source: URL, to destination: URL, bytes: inout Int, count: inout Int) throws {
