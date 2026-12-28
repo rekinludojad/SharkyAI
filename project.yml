@@ -101,6 +101,7 @@ targets:
           destination: frameworks
       - target: LiveProcess
     info:
+      path: BuildSupport/Generated/Sharky-Info.plist
       properties:
         CFBundleURLTypes:
           - CFBundleURLName: app.sharky.ios
@@ -218,6 +219,7 @@ targets:
       - target: LiveContainerShared
         embed: false
     info:
+      path: BuildSupport/Generated/LiveProcess-Info.plist
       properties:
         CFBundleDisplayName: LiveProcess
         NSCameraUsageDescription: Apps you build in Sharky can use the camera when they ask.
