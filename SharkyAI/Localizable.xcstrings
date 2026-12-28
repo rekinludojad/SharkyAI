@@ -5109,6 +5109,12 @@
             "state": "translated",
             "value": "Fuentes"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Źródła"
+          }
         }
       }
     },
@@ -5119,6 +5125,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Búsqueda en internet"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyszukiwanie w internecie"
           }
         }
       }
@@ -5131,6 +5143,12 @@
             "state": "translated",
             "value": "Búsqueda en internet cancelada."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyszukiwanie w internecie anulowane."
+          }
         }
       }
     },
@@ -5141,6 +5159,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Falló la búsqueda en internet"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyszukiwanie w internecie nie powiodło się"
           }
         }
       }
@@ -5153,6 +5177,12 @@
             "state": "translated",
             "value": "Herramientas permitidas (opcional)"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dozwolone nazwy narzędzi (opcjonalnie)"
+          }
         }
       }
     },
@@ -5163,6 +5193,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pregunta a tus herramientas conectadas"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapytaj połączone narzędzia"
           }
         }
       }
@@ -5175,6 +5211,12 @@
             "state": "translated",
             "value": "Token Bearer (opcional)"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token Bearer (opcjonalnie)"
+          }
         }
       }
     },
@@ -5185,6 +5227,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comprobar conexión"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdź połączenie"
           }
         }
       }
@@ -5197,6 +5245,12 @@
             "state": "translated",
             "value": "Conecta un servidor MCP por Streamable HTTP. SharkyAI muestra la herramienta y sus argumentos antes de ejecutarla."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połącz serwer MCP Streamable HTTP. SharkyAI wyświetli każde narzędzie i jego argumenty przed uruchomieniem."
+          }
         }
       }
     },
@@ -5207,6 +5261,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llamada a la herramienta cancelada."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anulowano działanie połączonego narzędzia."
           }
         }
       }
@@ -5219,6 +5279,12 @@
             "state": "translated",
             "value": "Falló la herramienta conectada"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połączone narzędzie nie zadziałało"
+          }
         }
       }
     },
@@ -5229,6 +5295,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Herramientas conectadas"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połączone narzędzia"
           }
         }
       }
@@ -5241,6 +5313,12 @@
             "state": "translated",
             "value": "Ajustes del conector"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustawienia łącznika"
+          }
         }
       }
     },
@@ -5251,6 +5329,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo conectar al servidor MCP."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie można połączyć się z łącznikiem MCP."
           }
         }
       }
@@ -5263,6 +5347,12 @@
             "state": "translated",
             "value": "No se pudo quitar el conector."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie można usunąć łącznika."
+          }
         }
       }
     },
@@ -5273,6 +5363,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo guardar el conector."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie można zapisać łącznika."
           }
         }
       }
@@ -5285,6 +5381,12 @@
             "state": "translated",
             "value": "Dirección HTTPS de MCP"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adres HTTPS serwera MCP"
+          }
         }
       }
     },
@@ -5295,6 +5397,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Faltan datos para la herramienta"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niekompletne wywołanie narzędzia"
           }
         }
       }
@@ -5307,6 +5415,12 @@
             "state": "translated",
             "value": "Llamada a la herramienta no válida"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieprawidłowe wywołanie narzędzia"
+          }
         }
       }
     },
@@ -5317,6 +5431,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar conector"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń łącznik"
           }
         }
       }
@@ -5329,6 +5449,12 @@
             "state": "translated",
             "value": "Cambiar token Bearer"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zastąp token Bearer"
+          }
         }
       }
     },
@@ -5339,6 +5465,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ejecutar herramienta conectada"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uruchom połączone narzędzie"
           }
         }
       }
@@ -5351,6 +5483,12 @@
             "state": "translated",
             "value": "El conector no tiene herramientas compatibles con la selección."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Łącznik nie udostępnia pasujących narzędzi, z których SharkyAI może korzystać."
+          }
         }
       }
     },
@@ -5361,6 +5499,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "El conector rechazó el token de acceso."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Łącznik odrzucił token dostępu."
           }
         }
       }
@@ -5373,6 +5517,12 @@
             "state": "translated",
             "value": "SharkyAI no pudo interpretar la respuesta del conector."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Łącznik zwrócił odpowiedź, której SharkyAI nie potrafi odczytać."
+          }
         }
       }
     },
@@ -5383,6 +5533,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar herramientas conectadas en el siguiente mensaje"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Użyj połączonych narzędzi w następnej wiadomości"
           }
         }
       }
@@ -5395,6 +5551,12 @@
             "state": "translated",
             "value": "%lld pasos"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kroków"
+          }
         }
       }
     },
@@ -5405,6 +5567,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añade un CV, un perfil u otro documento. Usa @ para citarlo en el chat."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj CV, profil lub inny dokument. Użyj znaku @, aby odwołać się do niego w rozmowie."
           }
         }
       }
@@ -5417,6 +5585,12 @@
             "state": "translated",
             "value": "Añadir archivos"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj pliki"
+          }
         }
       }
     },
@@ -5427,6 +5601,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añadido"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodano"
           }
         }
       }
@@ -5439,6 +5619,12 @@
             "state": "translated",
             "value": "Permitido"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dozwolone"
+          }
         }
       }
     },
@@ -5449,6 +5635,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apariencia"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wygląd"
           }
         }
       }
@@ -5461,6 +5653,12 @@
             "state": "translated",
             "value": "Adjunta un documento de tu iPhone"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dołącz dokument z iPhone'a"
+          }
         }
       }
     },
@@ -5471,6 +5669,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Categoría"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategoria"
           }
         }
       }
@@ -5483,6 +5687,12 @@
             "state": "translated",
             "value": "Herramientas del chat"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narzędzia czatu"
+          }
         }
       }
     },
@@ -5493,6 +5703,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elige una integración instalada"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz zainstalowaną integrację"
           }
         }
       }
@@ -5505,6 +5721,12 @@
             "state": "translated",
             "value": "Cerrar"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamknij"
+          }
         }
       }
     },
@@ -5515,6 +5737,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conexiones"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połączenia"
           }
         }
       }
@@ -5527,6 +5755,12 @@
             "state": "translated",
             "value": "Servidor MCP propio"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Własny serwer MCP"
+          }
         }
       }
     },
@@ -5537,6 +5771,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oscuro"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciemny"
           }
         }
       }
@@ -5549,6 +5789,12 @@
             "state": "translated",
             "value": "Eliminado"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usunięto"
+          }
         }
       }
     },
@@ -5559,6 +5805,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Descubrir"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odkrywaj"
           }
         }
       }
@@ -5571,6 +5823,12 @@
             "state": "translated",
             "value": "Descubre e instala integraciones"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odkrywaj i instaluj integracje"
+          }
         }
       }
     },
@@ -5581,6 +5839,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archivos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pliki"
           }
         }
       }
@@ -5593,6 +5857,12 @@
             "state": "translated",
             "value": "Busca e instala MCPs y CLIs"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znajdź i zainstaluj MCP oraz CLI"
+          }
         }
       }
     },
@@ -5603,6 +5873,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ocultar pasos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryj kroki"
           }
         }
       }
@@ -5615,6 +5891,12 @@
             "state": "translated",
             "value": "Ocultar pensamiento"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryj tok rozumowania"
+          }
         }
       }
     },
@@ -5625,6 +5907,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Instalar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstaluj"
           }
         }
       }
@@ -5637,6 +5925,12 @@
             "state": "translated",
             "value": "Instalar %@"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstaluj %@"
+          }
         }
       }
     },
@@ -5647,6 +5941,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Instalado"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstalowano"
           }
         }
       }
@@ -5659,6 +5959,12 @@
             "state": "translated",
             "value": "Claro"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jasny"
+          }
         }
       }
     },
@@ -5669,6 +5975,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bloqueado"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zablokowano"
           }
         }
       }
@@ -5681,6 +5993,12 @@
             "state": "translated",
             "value": "Hacer %lld cambios"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wprowadź %lld zmian"
+          }
         }
       }
     },
@@ -5691,6 +6009,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "MCPs y CLIs"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP i CLI"
           }
         }
       }
@@ -5703,6 +6027,12 @@
             "state": "translated",
             "value": "Movido"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeniesiono"
+          }
         }
       }
     },
@@ -5713,6 +6043,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mis archivos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moje pliki"
           }
         }
       }
@@ -5725,6 +6061,12 @@
             "state": "translated",
             "value": "Aún no hay archivos"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie ma jeszcze plików"
+          }
         }
       }
     },
@@ -5735,6 +6077,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hay integraciones que coincidan"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak pasujących integracji"
           }
         }
       }
@@ -5747,6 +6095,12 @@
             "state": "translated",
             "value": "en este iPhone · %@ enviados"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "na tym iPhonie · wysłano %@"
+          }
         }
       }
     },
@@ -5757,6 +6111,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo lo que ves aquí sale de tu iPhone."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tylko to, co widzisz tutaj, opuszcza Twój iPhone."
           }
         }
       }
@@ -5769,6 +6129,12 @@
             "state": "translated",
             "value": "Solo tu cara abre SharkyAI."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tylko Twoja twarz odblokowuje SharkyAI."
+          }
         }
       }
     },
@@ -5779,6 +6145,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo tu cara abre SharkyAI. Puedes cambiarlo después en Ajustes."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tylko Twoja twarz odblokowuje SharkyAI. Możesz to później zmienić w Ustawieniach."
           }
         }
       }
@@ -5791,6 +6163,12 @@
             "state": "translated",
             "value": "SharkyAI te pide"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SharkyAI prosi o"
+          }
         }
       }
     },
@@ -5801,6 +6179,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń"
           }
         }
       }
@@ -5813,6 +6197,12 @@
             "state": "translated",
             "value": "Quitar %@"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń %@"
+          }
         }
       }
     },
@@ -5823,6 +6213,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar archivo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń plik"
           }
         }
       }
@@ -5835,6 +6231,12 @@
             "state": "translated",
             "value": "Quitar perfil"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń profil"
+          }
         }
       }
     },
@@ -5845,6 +6247,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscar integraciones"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukaj integracji"
           }
         }
       }
@@ -5857,6 +6265,12 @@
             "state": "translated",
             "value": "Buscar en Wikipedia"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukaj w Wikipedii"
+          }
         }
       }
     },
@@ -5867,6 +6281,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enviado"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wysłano"
           }
         }
       }
@@ -5879,6 +6299,12 @@
             "state": "translated",
             "value": "Listo"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustaw"
+          }
         }
       }
     },
@@ -5889,6 +6315,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustes"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustawienia"
           }
         }
       }
@@ -5901,6 +6333,12 @@
             "state": "translated",
             "value": "Mostrar pasos"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż kroki"
+          }
         }
       }
     },
@@ -5911,6 +6349,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar la barra de pestañas"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż pasek kart"
           }
         }
       }
@@ -5923,6 +6367,12 @@
             "state": "translated",
             "value": "Mostrar pensamiento"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż tok rozumowania"
+          }
         }
       }
     },
@@ -5933,6 +6383,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desliza para añadir"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesuń, aby dodać"
           }
         }
       }
@@ -5945,6 +6401,12 @@
             "state": "translated",
             "value": "Desliza para permitir"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesuń, aby zezwolić"
+          }
         }
       }
     },
@@ -5955,6 +6417,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desliza para eliminar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesuń, aby usunąć"
           }
         }
       }
@@ -5967,6 +6435,12 @@
             "state": "translated",
             "value": "Desliza para bloquear"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesuń, aby zablokować"
+          }
         }
       }
     },
@@ -5977,6 +6451,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desliza para mover"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesuń, aby przenieść"
           }
         }
       }
@@ -5989,6 +6469,12 @@
             "state": "translated",
             "value": "Desliza para enviar"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesuń, aby wysłać"
+          }
         }
       }
     },
@@ -5999,6 +6485,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desliza para activar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesuń, aby ustawić"
           }
         }
       }
@@ -6011,6 +6503,12 @@
             "state": "translated",
             "value": "Empezar"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozpocznij"
+          }
         }
       }
     },
@@ -6021,6 +6519,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dejar de usar como mi perfil"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przestań używać jako mój profil"
           }
         }
       }
@@ -6033,6 +6537,12 @@
             "state": "translated",
             "value": "El agente abre la página web que indicas. SharkyAI sigue pensando en este iPhone."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent otwiera podaną przez Ciebie stronę internetową. SharkyAI nadal przetwarza dane na tym iPhonie."
+          }
         }
       }
     },
@@ -6043,6 +6553,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "El chat pregunta la primera vez que necesita cada uno, y cada cambio espera a que deslices. Nada sale de este iPhone."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czat poprosi o dostęp przy pierwszym użyciu każdej funkcji, a każda zmiana wymaga Twojego przesunięcia. Nic nie opuszcza tego iPhone'a."
           }
         }
       }
@@ -6055,6 +6571,12 @@
             "state": "translated",
             "value": "Pensar primero"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najpierw przemyśl"
+          }
         }
       }
     },
@@ -6065,6 +6587,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pensando"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Myślenie"
           }
         }
       }
@@ -6077,6 +6605,12 @@
             "state": "translated",
             "value": "Esto solo cambia datos en este iPhone."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta czynność zmienia dane wyłącznie na tym iPhonie."
+          }
         }
       }
     },
@@ -6087,6 +6621,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esto usa un servicio fuera de tu iPhone."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta funkcja korzysta z usługi poza Twoim iPhonem."
           }
         }
       }
@@ -6099,6 +6639,12 @@
             "state": "translated",
             "value": "Pensamiento"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tok rozumowania"
+          }
         }
       }
     },
@@ -6109,6 +6655,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar un archivo local"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Użyj lokalnego pliku"
           }
         }
       }
@@ -6121,6 +6673,12 @@
             "state": "translated",
             "value": "Pregunta a este documento"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapytaj o ten dokument"
+          }
         }
       }
     },
@@ -6131,6 +6689,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Página %lld"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strona %lld"
           }
         }
       }
@@ -6143,6 +6707,12 @@
             "state": "translated",
             "value": "Abrir PDF"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz PDF"
+          }
         }
       }
     },
@@ -6153,6 +6723,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hacer un PDF"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utwórz PDF"
           }
         }
       }
@@ -6165,6 +6741,12 @@
             "state": "translated",
             "value": "Documento"
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokument"
+          }
         }
       }
     },
@@ -6175,6 +6757,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu PDF está listo. También está en tus archivos."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój plik PDF jest gotowy. Znajdziesz go również w swoich plikach."
           }
         }
       }
@@ -6187,6 +6775,12 @@
             "state": "translated",
             "value": "Todavía no hay ninguna respuesta para pasar a PDF. Pídeme un tema, por ejemplo «Hazme un PDF sobre los agujeros negros»."
           }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie ma jeszcze odpowiedzi, którą można umieścić w PDF. Zapytaj o temat, na przykład „Utwórz PDF o czarnych dziurach”."
+          }
         }
       }
     },
@@ -6197,6 +6791,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No he podido hacer el PDF."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało mi się utworzyć pliku PDF."
           }
         }
       }
