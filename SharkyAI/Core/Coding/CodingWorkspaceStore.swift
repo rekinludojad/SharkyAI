@@ -142,7 +142,7 @@ final class CodingWorkspaceStore {
         guard let projectURL, let selectedFilePath else {
             throw WorkspaceError.noSelectedFile
         }
-        let target = projectURL.appendingPathComponent(selectedFilePath).standardizedFileURL
+        let target = projectURL.appendingPathComponent(path).standardizedFileURL
         guard isInsideProject(target, root: projectURL) else {
             throw WorkspaceError.invalidPath
         }
@@ -157,8 +157,8 @@ final class CodingWorkspaceStore {
         status = "Saved \\(selectedFilePath)."
     }
 
-    func accept(_ proposal: CodingEditDraft) throws {
-        guard let projectURL, let selectedFilePath else {
+    func accept(_ proposal: CodingEditDraft, for path: String) throws {
+        guard let projectURL else {
             throw WorkspaceError.noSelectedFile
         }
         let target = projectURL.appendingPathComponent(selectedFilePath).standardizedFileURL
