@@ -508,10 +508,14 @@ private struct CodingAgentSheet: View {
     private func makeProposal() async {
         working = true
         status = nil
+        proposal = nil
+        proposalPaths = []
         do {
-            let sources = workspace.contextFiles(for: project)
+            let sources = workspace.contextFiles(for: project, query: request)
+            proposalPaths = Set(sources.map(\.path))
             proposal = try await engine.proposeEdits(task: request, project: project, sources: sources)
         } catch {
+            proposalPaths = []
             status = error.localizedDescription
         }
         working = false
