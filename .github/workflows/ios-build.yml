@@ -30,14 +30,6 @@ jobs:
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: '26.6.0'
-      - name: Verify Xcode and Swift toolchain
-        run: |
-          xcodebuild -version
-          swift --version | tee "$RUNNER_TEMP/swift-version.txt"
-          grep -Eq 'Swift version 6\.4|Apple Swift version 6\.4' "$RUNNER_TEMP/swift-version.txt" || {
-            echo "Appwright AgentKit requires Swift tools version 6.4 or newer." >&2
-            exit 1
-          }
       - name: Install Swift 6.4 toolchain
         run: |
           curl -fsSL https://download.swift.org/swiftly/darwin/swiftly.pkg -o "$RUNNER_TEMP/swiftly.pkg"
@@ -90,14 +82,6 @@ jobs:
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: '26.6.0'
-      - name: Verify Xcode and Swift toolchain
-        run: |
-          xcodebuild -version
-          swift --version | tee "$RUNNER_TEMP/swift-version.txt"
-          grep -Eq 'Swift version 6\.4|Apple Swift version 6\.4' "$RUNNER_TEMP/swift-version.txt" || {
-            echo "Appwright AgentKit requires Swift tools version 6.4 or newer." >&2
-            exit 1
-          }
       - name: Install Swift 6.4 toolchain
         run: |
           curl -fsSL https://download.swift.org/swiftly/darwin/swiftly.pkg -o "$RUNNER_TEMP/swiftly.pkg"
