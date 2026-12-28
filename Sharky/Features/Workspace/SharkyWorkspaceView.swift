@@ -23,6 +23,7 @@ struct SharkyWorkspaceView: View {
     @State private var renameManagedFileName = ""
     @State private var deleteTarget: SharkyProjectFile?
     @State private var isShowingProjectSettings = false
+    @State private var isShowingAgentKitChat = false
     @State private var hasSecurityScopedAccess = false
     @State private var isSaving = false
     @State private var showDiscardConfirmation = false
@@ -105,6 +106,19 @@ struct SharkyWorkspaceView: View {
                     )
                 } else {
                     ContentUnavailableView("Project settings unavailable", systemImage: "slider.horizontal.3")
+                }
+            }
+            .sheet(isPresented: $isShowingAgentKitChat) {
+                if let project, let library = appwrightLibrary {
+                    SharkyAgentKitChatView(
+                        library: library,
+                        projectID: project.id,
+                        modelStore: modelStore,
+                        onFilesChanged: refreshFiles
+                    )
+                    .presentationDetents([.large])
+                } else {
+                    ContentUnavailableView("Agent unavailable", systemImage: "exclamationmark.triangle")
                 }
             }
             .sheet(isPresented: $isCreatingManagedFile) {
@@ -616,6 +630,30 @@ struct SharkyWorkspaceView: View {
                     .foregroundStyle(SharkyTheme.secondary)
             } else {
                 Text("Sharky reads a limited set of source files. Nothing is changed until you approve the selected edits.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(SharkyTheme.secondary)
+            }
+
+            if appwrightLibrary != nil {
+                Button {
+                    isShowingAgentKitChat = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "bubble.left.and.bubble.right.fill")
+                        Text("OPEN FULL APPWRIGHT AGENT")
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                    }
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundStyle(SharkyTheme.primary)
+                    .padding(.horizontal, 13)
+                    .frame(height: 39)
+                    .background(SharkyTheme.elevated, in: Capsule())
+                    .overlay(Capsule().stroke(SharkyTheme.line, lineWidth: 1))
+                }
+                .buttonStyle(SharkyPressStyle())
+                .disabled(modelStore.selectedModel == nil || isPlanningProject)
+                Text("Uses Appwright's project tools, chat history and checkpoints. Build and launch remain disabled until the on-device runtime is integrated.")
                     .font(.system(size: 10))
                     .foregroundStyle(SharkyTheme.secondary)
             }
