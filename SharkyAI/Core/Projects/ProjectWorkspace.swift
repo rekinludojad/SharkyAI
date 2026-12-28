@@ -49,8 +49,8 @@ enum ProjectWorkspaceError: LocalizedError {
         case .unsafeEdit: "The proposed edit no longer matches the file exactly. Nothing was changed."
         case .noChanges: "The agent did not propose any file changes."
         case .emptyProject: "The selected folder contains no importable text files."
-        case .projectTooLarge: "The import exceeds the 100 MB project limit."
-        case .tooManyFiles: "The project contains more than 5,000 files."
+        case .projectTooLarge: "The import exceeds the 2 GB project limit."
+        case .tooManyFiles: "The project contains more than 30,000 files."
         }
     }
 }
@@ -60,6 +60,11 @@ enum ProjectWorkspaceError: LocalizedError {
 final class ProjectWorkspace {
     private(set) var projects: [ProjectReference] = []
     private let fileManager = FileManager.default
+
+    private static let maxProjectBytes = 2 * 1_024 * 1_024 * 1_024
+    private static let maxProjectFiles = 30_000
+    private static let maxImportedFileBytes = 50 * 1_024 * 1_024
+    private static let maxEditableTextFileBytes = 5 * 1_024 * 1_024
 
     private var rootURL: URL {
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -153,7 +158,7 @@ final class ProjectWorkspace {
             }
             guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isSymbolicLink != true else { continue }
             if values.isDirectory == true { continue }
-            guard (values.fileSize ?? 0) <= 512_000,
+            guard (values.fileSize ?? 0) <= Self.maxEditableTextFileBytes,
                   Self.textExtensions.contains(url.pathExtension.lowercased()) else { continue }
             let relative = String(url.path.dropFirst(project.url.path.count + 1))
             guard !relative.isEmpty else { continue }
@@ -167,7 +172,7 @@ final class ProjectWorkspace {
         guard fileManager.fileExists(atPath: url.path) else { throw ProjectWorkspaceError.missingFile }
         let attributes = try fileManager.attributesOfItem(atPath: url.path)
         let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
-        guard size <= 512_000 else { throw ProjectWorkspaceError.fileTooLarge }
+        guard size <= Self.maxEditableTextFileBytes else { throw ProjectWorkspaceError.fileTooLarge }
         let data = try Data(contentsOf: url, options: [.mappedIfSafe])
         guard let text = String(data: data, encoding: .utf8) else { throw ProjectWorkspaceError.notText }
         return text
@@ -176,46 +181,63 @@ final class ProjectWorkspace {
     func writeText(_ text: String, to relativePath: String, in project: ProjectReference) throws {
         let url = try safeURL(relativePath, in: project)
         guard fileManager.fileExists(atPath: url.path) else { throw ProjectWorkspaceError.missingFile }
-        guard text.utf8.count <= 512_000 else { throw ProjectWorkspaceError.fileTooLarge }
+        guard text.utf8.count <= Self.maxEditableTextFileBytes else { throw ProjectWorkspaceError.fileTooLarge }
         try Data(text.utf8).write(to: url, options: .atomic)
         reload()
     }
 
-    func contextFiles(for project: ProjectReference, query: String = "", limit: Int = 8, characterBudget: Int = 24_000) -> [ProjectSourceFile] {
+    func contextFiles(for project: ProjectReference, query: String = "", limit: Int = 24, characterBudget: Int = 48_000) -> [ProjectSourceFile] {
         let allowed: Set<String> = ["swift", "yml", "yaml", "json", "plist", "xcconfig", "md", "py", "sh", "metal", "pbxproj", "xcscheme"]
-        let tokens = query.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).filter { $0.count > 2 }
-        func priority(_ file: ProjectFile) -> Int {
-            let path = file.relativePath.lowercased()
-            let extensionName = file.url.pathExtension.lowercased()
-            let matches = tokens.filter { path.contains($0) }.count
-            if matches > 0 { return max(0, 3 - matches) }
-            if path == "readme.md" || path == "project.yml" || path == "package.swift" { return 4 }
-            if extensionName == "swift" && (path.contains("/app/") || path.contains("/core/") || path.contains("/features/")) { return 5 }
-            if extensionName == "swift" { return 6 }
-            return 7
-        }
-        let candidates = files(for: project)
-            .filter { allowed.contains($0.url.pathExtension.lowercased()) && $0.size <= 32_000 }
-            .sorted {
-                let left = priority($0), right = priority($1)
-                return left == right
-                    ? $0.relativePath.localizedStandardCompare($1.relativePath) == .orderedAscending
-                    : left < right
-            }
-
-        var remaining = characterBudget
+        let tokens = query.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { $0.count > 2 }
+        let candidates = files(for: project).filter { allowed.contains($0.url.pathExtension.lowercased()) }.sorted { lhs, rhs in
+            let left = Self.contextPathPriority(lhs.relativePath, tokens: tokens), right = Self.contextPathPriority(rhs.relativePath, tokens: tokens)
+            return left == right ? lhs.relativePath.localizedStandardCompare(rhs.relativePath) == .orderedAscending : left < right
+        }.prefix(400)
+        var remaining = max(0, characterBudget)
         var context: [ProjectSourceFile] = []
+        let fileLimit = min(max(1, limit), 40)
         for file in candidates {
-            guard context.count < limit, remaining > 500,
-                  let text = try? readText(file.relativePath, in: project) else { continue }
-            let clipped = String(text.prefix(min(7_000, remaining)))
-            guard !clipped.isEmpty else { continue }
-            context.append(ProjectSourceFile(path: file.relativePath, contents: clipped))
-            remaining -= clipped.count
+            guard context.count < fileLimit, remaining > 300, let text = try? readText(file.relativePath, in: project), !text.isEmpty else { continue }
+            let lines = text.components(separatedBy: "\n")
+            let matchingLines = lines.indices.filter { index in
+                let line = lines[index].lowercased()
+                return !tokens.isEmpty && tokens.contains(where: { line.contains($0) })
+            }
+            let windows: [(Int, Int)]
+            if tokens.isEmpty { windows = [(0, min(lines.count, 100) - 1)] }
+            else if matchingLines.isEmpty {
+                let path = file.relativePath.lowercased()
+                if path == "readme.md" || path == "project.yml" || path == "package.swift" { windows = [(0, min(lines.count, 45) - 1)] } else { continue }
+            } else {
+                var ranges: [(Int, Int)] = []
+                for index in matchingLines {
+                    let lower = max(0, index - 12), upper = min(lines.count - 1, index + 18)
+                    if let last = ranges.last, lower <= last.1 + 2 { ranges[ranges.count - 1] = (last.0, max(last.1, upper)) } else { ranges.append((lower, upper)) }
+                    if ranges.count >= 3 { break }
+                }
+                windows = ranges
+            }
+            var snippets: [String] = []
+            for (lower, upper) in windows where lower <= upper {
+                let snippet = lines[lower...upper].joined(separator: "\n")
+                let wrapped = snippets.isEmpty ? snippet : "\n…\n" + snippet
+                if wrapped.count > remaining { let partial = String(wrapped.prefix(remaining)); if !partial.isEmpty { snippets.append(partial) }; remaining = 0; break }
+                snippets.append(wrapped); remaining -= wrapped.count
+            }
+            let contents = snippets.joined()
+            if !contents.isEmpty { context.append(ProjectSourceFile(path: file.relativePath, contents: contents)) }
         }
         return context
     }
 
+    private static func contextPathPriority(_ path: String, tokens: [String]) -> Int {
+        let lower = path.lowercased(), matches = tokens.filter { lower.contains($0) }.count
+        if matches > 0 { return max(0, 10 - matches) }
+        if lower == "readme.md" || lower == "project.yml" || lower == "package.swift" { return 20 }
+        if lower.contains("/app/") || lower.contains("/core/") || lower.contains("/features/") { return 30 }
+        if lower.hasSuffix(".swift") { return 40 }
+        return 50
+    }
     @discardableResult
     func apply(_ proposal: CodingEditProposal, to project: ProjectReference, allowedPaths: Set<String>) throws -> Int {
         guard !proposal.changes.isEmpty else { throw ProjectWorkspaceError.noChanges }
@@ -239,9 +261,9 @@ final class ProjectWorkspace {
             let original = try readText(edit.path, in: project)
             let occurrences = original.components(separatedBy: edit.expectedText).count - 1
             guard occurrences == 1 else { throw ProjectWorkspaceError.unsafeEdit }
-            guard edit.replacementText.utf8.count <= 512_000 else { throw ProjectWorkspaceError.fileTooLarge }
+            guard edit.replacementText.utf8.count <= Self.maxEditableTextFileBytes else { throw ProjectWorkspaceError.fileTooLarge }
             let updated = original.replacingOccurrences(of: edit.expectedText, with: edit.replacementText)
-            guard updated.utf8.count <= 512_000 else { throw ProjectWorkspaceError.fileTooLarge }
+            guard updated.utf8.count <= Self.maxEditableTextFileBytes else { throw ProjectWorkspaceError.fileTooLarge }
             prepared.append(PreparedEdit(path: edit.path, url: url, original: original, updated: updated))
         }
 
@@ -345,12 +367,12 @@ final class ProjectWorkspace {
                 try copyDirectory(child, to: target, bytes: &bytes, count: &count)
             } else if values.isRegularFile == true {
                 let size = values.fileSize ?? 0
-                guard size <= 10 * 1_024 * 1_024 else { continue }
-                bytes += size
-                guard bytes <= 100 * 1_024 * 1_024 else { throw ProjectWorkspaceError.projectTooLarge }
+                guard size <= Self.maxImportedFileBytes else { continue }
+                guard bytes <= Self.maxProjectBytes - size else { throw ProjectWorkspaceError.projectTooLarge }
+                guard count < Self.maxProjectFiles else { throw ProjectWorkspaceError.tooManyFiles }
                 try fileManager.copyItem(at: child, to: target)
+                bytes += size
                 count += 1
-                guard count <= 5_000 else { throw ProjectWorkspaceError.tooManyFiles }
             }
         }
     }

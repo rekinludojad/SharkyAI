@@ -14,13 +14,13 @@ The coding agent does not use a remote model API in this workflow.
 
 To keep imports bounded and avoid copying sensitive build material, the importer:
 
-- Copies at most 100 MB and 5,000 files.
-- Skips individual files larger than 10 MB.
+- Copies at most 2 GB and 30,000 files, with bounded incremental copying.
+- Skips individual files larger than 50 MB.
 - Skips Git metadata, build folders, dependency folders, compiled app/framework bundles, and common archive/model artifacts.
 - Excludes signing credentials and secret files such as `.p12`, `.p8`, `.mobileprovision`, `.key`, `.pem`, and `.env`.
 - Preserves ordinary source files and bounded binary assets such as images in asset catalogs.
 
-The editor exposes UTF-8 text files up to 512 KB. The model context currently includes at most 8 relevant files with a combined budget of about 24,000 characters.
+The editor exposes UTF-8 text files up to 5 MB. The model retrieves query-matched line windows from up to 400 candidate source files, returning up to 24 relevant files within a 48,000-character context budget. Large binary assets are retained in the imported project but never passed to the language model.
 
 ## Edit safety
 
@@ -38,7 +38,7 @@ The user reviews the proposed replacements and explicitly confirms application. 
 
 ## Current limitations
 
-- Project context is bounded and is not a full semantic index.
+- Project context is bounded and uses lexical query matching with nearby line windows. It is not yet a persistent semantic/vector index, and very large projects may require more advanced indexing.
 - The model does not yet invoke Xcode, run XCTest, or repair compiler diagnostics automatically.
 - Git operations and remote repository synchronization are not yet part of this coding workflow.
 - File creation/deletion and broad refactors are intentionally not enabled.
