@@ -32,6 +32,30 @@ final class AppwrightProjectLibraryTests: XCTestCase {
         XCTAssertNotNil(AppwrightProjectLibrary.locate(at: projectFolder))
     }
 
+
+    func testBuildSettingsAndProjectNamePersistInTheManifest() throws {
+        let root = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let library = AppwrightProjectLibrary(root: root.appendingPathComponent("Projects", isDirectory: true))
+        let project = try library.create(name: "Settings App", template: .blank)
+
+        let settings = BuildSettings(
+            swiftMode: .six,
+            strictConcurrency: .targeted,
+            optimization: .release,
+            customFlags: ["FEATURE_FLAG", "INTERNAL_BUILD"],
+            sdkVersion: "27.2"
+        )
+        _ = try library.setBuildSettings(settings, for: project.id)
+        _ = try library.rename(project.id, to: "Settings App Renamed")
+
+        let reloaded = try library.load(project.id)
+        XCTAssertEqual(reloaded.name, "Settings App Renamed")
+        XCTAssertEqual(reloaded.displayName, "Settings App Renamed")
+        XCTAssertEqual(reloaded.build, settings)
+    }
+
     func testForeignFolderWithCopiedManifestIsNotTreatedAsManagedProject() throws {
         let root = try makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
