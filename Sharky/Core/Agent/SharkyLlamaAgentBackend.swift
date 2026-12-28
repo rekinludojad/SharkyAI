@@ -203,7 +203,7 @@ struct SharkyLlamaAgentBackend: AgentBackend {
     }
 
     /// Builds a bounded prompt from AgentKit's system message, conversation and offered tool schemas.
-    /// The JSON envelope stays deliberately small so it can be validated by AgentKit's normal tool executor.
+    /// The JSON envelope is validated locally before read-only calls reach AgentKit or edits enter Sharky's review gate.
     static func makePrompt(
         system: String,
         messages: [AgentMessage],

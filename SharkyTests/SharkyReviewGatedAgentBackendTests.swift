@@ -196,6 +196,15 @@ final class SharkyReviewGatedAgentBackendTests: XCTestCase {
         )
         XCTAssertEqual(try String(contentsOf: orphan, encoding: .utf8), orphanContents)
 
+        let bypassAttempt = SharkyFileChange(
+            relativePath: "Untracked.swift",
+            originalContent: orphanContents,
+            proposedContent: "struct UntrackedView { var bypassed = true }",
+            approval: .approved
+        )
+        XCTAssertThrowsError(try store.applyApprovedChanges([bypassAttempt]))
+        XCTAssertEqual(try String(contentsOf: orphan, encoding: .utf8), orphanContents)
+
         var approved = trackedProposal
         approved.approval = .approved
         try store.applyApprovedChanges([approved])

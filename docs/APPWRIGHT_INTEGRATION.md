@@ -40,7 +40,7 @@ SharkyAI keeps its own brand, visual system and product direction. Appwright is 
 - The iOS SDK manager uses Appwright's `SDKLibrary`, `SDKSetupModel`, `SDKInstaller`, `SDKIndexLoader` and `SDKLocator`. It downloads the pinned device SDK and Testing component from Apple's download service after an in-app sign-in, supports pause/resume/cancel, accepts a compatible Appwright slice ZIP, selects a default SDK and refuses deletion of the active default when another installed SDK could replace it.
 - The Xcode pre-build phase copies the exact 27.2 and 27.3 device index JSON files, plus the 27.3 Swift Testing component index, from the pinned submodule to the app's `SDKIndex` resources. CI verifies the copies match upstream byte-for-byte. The catalog does not define a separate 27.2 Testing component.
 - The SDK installer currently uses `ToolchainGate.unguarded`, because Sharky has no build reader yet. This must be replaced with the single shared build lock before a Build button or compiler adapter is enabled. SDK installation does not imply the compiler is installed.
-- AgentKit chat history, checkpoints and Undo are presented through the upstream chat UI. This does not imply that the current restricted tool policy can modify project files.
+- AgentKit chat history, checkpoints and Undo are presented through the upstream chat UI. The narrow `write_file` / `edit_file` capability is proposal-only: calls are intercepted before the upstream executor, and manifest membership, path confinement and stale contents are checked again at approval time.
 
 ### Remaining engineering stages
 
