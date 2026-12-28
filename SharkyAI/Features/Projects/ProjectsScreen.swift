@@ -481,7 +481,7 @@ private struct CodingAgentSheet: View {
         status = nil
         proposal = nil
         do {
-            let sources = workspace.contextFiles(for: project)
+            let sources = workspace.contextFiles(for: project, query: request)
             plan = try await engine.plan(task: request, project: project, sources: sources)
         } catch {
             status = error.localizedDescription
