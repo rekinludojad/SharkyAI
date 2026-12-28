@@ -69,8 +69,16 @@ struct AppwrightProjectLibrary {
         let updatedData = try encodeManifest(updated)
 
         // ProjectStore.addFile() calls load(), which can auto-adopt another root-level Swift
-        // file created after review. Create exclusively, then update only this manifest entry.
-        try Data(contents.utf8).write(to: target, options: .withoutOverwriting)
+        // file created after review. Write a hidden staging file, then move it into place without
+        // overwriting a source that appeared after preflight.
+        let staged = directory.appendingPathComponent(".sharky-create-\(UUID().uuidString).tmp")
+        do {
+            try Data(contents.utf8).write(to: staged, options: .atomic)
+            try FileManager.default.moveItem(at: staged, to: target)
+        } catch {
+            try? FileManager.default.removeItem(at: staged)
+            throw error
+        }
         do {
             guard try Data(contentsOf: manifestURL) == originalData else {
                 throw SharkyWorkspaceError.projectChangedSincePlan(ProjectStore.manifestName)
@@ -98,6 +106,14 @@ struct AppwrightProjectLibrary {
                     try? removeFileIfContentsMatch(target, contents)
                 } else if currentData == originalData {
                     // The manifest never committed; remove only the file created by this call.
+                    try? removeFileIfContentsMatch(target, contents)
+                } else if let currentManifest = try? decodeManifest(
+                    currentData,
+                    expectedID: projectID,
+                    directory: directory
+                ), !currentManifest.fileOrder.contains(name) {
+                    // A concurrent manifest change won the race before our registration. Clean
+                    // up our source if it is still our exact file, but preserve adopted files.
                     try? removeFileIfContentsMatch(target, contents)
                 }
             }
