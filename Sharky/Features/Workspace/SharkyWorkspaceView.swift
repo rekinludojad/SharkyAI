@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct SharkyWorkspaceView: View {
     @Bindable var modelStore: SharkyModelStore
     @Binding var pendingProjectPrompt: String?
+    let onInstallSDK: () -> Void
     @State private var project: SharkyProject?
     @State private var files: [SharkyProjectFile] = []
     @State private var directoryURLs: [URL] = []
@@ -23,6 +24,8 @@ struct SharkyWorkspaceView: View {
     @State private var renameManagedFileName = ""
     @State private var deleteTarget: SharkyProjectFile?
     @State private var isShowingProjectSettings = false
+    @State private var isShowingBuildActivity = false
+    @State private var buildCoordinator = SharkyAppwrightBuildCoordinator()
     @State private var isShowingAgentKitChat = false
     @State private var hasSecurityScopedAccess = false
     @State private var isSaving = false
@@ -95,8 +98,32 @@ struct SharkyWorkspaceView: View {
                     }
                     .accessibilityLabel("Create or open project")
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    if canManageAppwrightFiles {
+                        Button {
+                            isShowingBuildActivity = true
+                        } label: {
+                            Image(systemName: "hammer")
+                                .foregroundStyle(SharkyTheme.accent)
+                        }
+                        .disabled(buildCoordinator.isBuilding)
+                        .accessibilityLabel("Build this Appwright project on iPhone")
+                    }
+                }
             }
             .sheet(isPresented: $isCreatingAppwrightProject) { newAppwrightProjectSheet }
+            .sheet(isPresented: $isShowingBuildActivity) {
+                if let project, let library = appwrightLibrary,
+                   let managedProject = try? library.load(project.id) {
+                    SharkyBuildActivityView(
+                        project: managedProject,
+                        coordinator: buildCoordinator,
+                        onInstallSDK: onInstallSDK
+                    )
+                } else {
+                    ContentUnavailableView("Build unavailable", systemImage: "hammer", description: Text("Open a managed Appwright project to build it."))
+                }
+            }
             .sheet(isPresented: $isShowingProjectSettings, onDismiss: refreshProjectFromAppwright) {
                 if let project, let library = appwrightLibrary {
                     AppwrightProjectSettingsView(
