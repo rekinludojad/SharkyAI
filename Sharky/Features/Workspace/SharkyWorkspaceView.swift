@@ -13,6 +13,7 @@ struct SharkyWorkspaceView: View {
     @State private var hasSecurityScopedAccess = false
     @State private var isSaving = false
     @State private var showDiscardConfirmation = false
+    @AppStorage("Sharky.workspace.bookmark") private var savedProjectBookmark: Data = Data()
 
     private var store: SharkyWorkspaceStore? {
         project.map(SharkyWorkspaceStore.init(project:))
@@ -74,6 +75,8 @@ struct SharkyWorkspaceView: View {
             }
         }
         .tint(SharkyTheme.primary)
+        .onAppear(perform: restoreProject)
+        .onDisappear(perform: releaseProjectAccess)
     }
 
     private func editor(for file: SharkyProjectFile) -> some View {
@@ -213,6 +216,12 @@ struct SharkyWorkspaceView: View {
         case .success(let urls):
             guard let url = urls.first else { return }
             releaseProjectAccess()
+            do {
+                savedProjectBookmark = try url.bookmarkData()
+            } catch {
+                errorMessage = "Sharky could not save access to this folder: \(error.localizedDescription)"
+                return
+            }
             let didStartAccess = url.startAccessingSecurityScopedResource()
             hasSecurityScopedAccess = didStartAccess
             project = SharkyProject(name: url.lastPathComponent, rootURL: url)
@@ -223,6 +232,36 @@ struct SharkyWorkspaceView: View {
             refreshFiles()
         case .failure(let error):
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func restoreProject() {
+        if let project {
+            if !hasSecurityScopedAccess {
+                hasSecurityScopedAccess = project.rootURL.startAccessingSecurityScopedResource()
+                refreshFiles()
+            }
+            return
+        }
+        guard !savedProjectBookmark.isEmpty else { return }
+        do {
+            var isStale = false
+            let url = try URL(
+                resolvingBookmarkData: savedProjectBookmark,
+                options: [],
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            )
+            if isStale {
+                savedProjectBookmark = try url.bookmarkData()
+            }
+            hasSecurityScopedAccess = url.startAccessingSecurityScopedResource()
+            project = SharkyProject(name: url.lastPathComponent, rootURL: url)
+            directoryURLs = []
+            refreshFiles()
+        } catch {
+            savedProjectBookmark = Data()
+            errorMessage = "The saved project folder is no longer available. Please open it again."
         }
     }
 
