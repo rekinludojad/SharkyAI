@@ -132,7 +132,7 @@ struct SharkySDKSetupView: View {
                 .font(.system(size: 21))
                 .foregroundStyle(library.isBuildAvailable ? SharkyTheme.mint : SharkyTheme.secondary)
             VStack(alignment: .leading, spacing: 3) {
-                Text(library.isBuildAvailable ? "Device SDK ready" : "No device SDK installed")
+                Text(library.isBuildAvailable ? "Device SDK installed" : "No device SDK installed")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(SharkyTheme.primary)
                 Text(library.installedVersions.isEmpty
