@@ -6,12 +6,18 @@ struct SharkyWorkspaceView: View {
     @State private var files: [SharkyProjectFile] = []
     @State private var selectedFile: SharkyProjectFile?
     @State private var fileContents = ""
+    @State private var originalContents = ""
     @State private var errorMessage: String?
     @State private var isImporting = false
     @State private var hasSecurityScopedAccess = false
+    @State private var isSaving = false
 
     private var store: SharkyWorkspaceStore? {
         project.map(SharkyWorkspaceStore.init(project:))
+    }
+
+    private var hasUnsavedChanges: Bool {
+        fileContents != originalContents
     }
 
     var body: some View {
@@ -48,35 +54,83 @@ struct SharkyWorkspaceView: View {
             } message: {
                 Text(errorMessage ?? "")
             }
-            .sheet(item: $selectedFile) { file in
-                NavigationStack {
-                    Group {
-                        if isPreviewable(file) {
-                            ScrollView {
-                                Text(fileContents)
-                                    .font(.system(.footnote, design: .monospaced))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .textSelection(.enabled)
-                                    .padding()
-                            }
-                            .background(SharkyTheme.background)
-                        } else {
-                            ContentUnavailableView("Preview unavailable", systemImage: "doc", description: Text("This file type is not previewed yet."))
-                        }
+            .sheet(item: $selectedFile, onDismiss: resetEditor) { file in
+                editor(for: file)
+                    .preferredColorScheme(.dark)
+                    .interactiveDismissDisabled(hasUnsavedChanges)
+            }
+        }
+        .tint(SharkyTheme.primary)
+    }
+
+    private func editor(for file: SharkyProjectFile) -> some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                if isEditable(file) {
+                    TextEditor(text: $fileContents)
+                        .font(.system(size: 13, weight: .regular, design: .monospaced))
+                        .foregroundStyle(SharkyTheme.primary)
+                        .tint(SharkyTheme.accent)
+                        .scrollContentBackground(.hidden)
+                        .background(SharkyTheme.background)
+                        .padding(.horizontal, 8)
+                } else {
+                    ContentUnavailableView("Preview unavailable", systemImage: "doc", description: Text("Sharky can currently edit text-based source and configuration files."))
+                        .foregroundStyle(SharkyTheme.secondary)
+                }
+
+                HStack(spacing: 12) {
+                    Text(file.fileExtension.uppercased().isEmpty ? "TEXT" : file.fileExtension.uppercased())
+                    Text("\(fileContents.split(separator: "\n", omittingEmptySubsequences: false).count) LINES")
+                    Spacer()
+                    if hasUnsavedChanges {
+                        Circle().fill(SharkyTheme.warning).frame(width: 6, height: 6)
+                        Text("UNSAVED")
+                            .foregroundStyle(SharkyTheme.warning)
+                    } else {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(SharkyTheme.mint)
+                        Text("SAVED")
+                            .foregroundStyle(SharkyTheme.secondary)
                     }
-                    .navigationTitle(file.name)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("Done") { selectedFile = nil }
+                }
+                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                .tracking(0.7)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 11)
+                .background(SharkyTheme.surface)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(SharkyTheme.line).frame(height: 1)
+                }
+            }
+            .background(SharkyTheme.background)
+            .navigationTitle(file.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Close") {
+                        if hasUnsavedChanges {
+                            errorMessage = "Save or discard your changes before closing this file."
+                        } else {
+                            selectedFile = nil
                         }
                     }
                 }
-                .preferredColorScheme(.dark)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        save(file)
+                    } label: {
+                        if isSaving {
+                            ProgressView()
+                        } else {
+                            Text("Save")
+                                .fontWeight(.semibold)
+                        }
+                    }
+                    .disabled(!hasUnsavedChanges || !isEditable(file) || isSaving)
+                }
             }
-            .onDisappear(perform: releaseProjectAccess)
         }
-        .tint(SharkyTheme.primary)
     }
 
     private func projectBrowser(_ project: SharkyProject) -> some View {
@@ -139,6 +193,7 @@ struct SharkyWorkspaceView: View {
             project = SharkyProject(name: url.lastPathComponent, rootURL: url)
             selectedFile = nil
             fileContents = ""
+            originalContents = ""
             refreshFiles()
         case .failure(let error):
             errorMessage = error.localizedDescription
@@ -161,22 +216,50 @@ struct SharkyWorkspaceView: View {
     }
 
     private func open(_ file: SharkyProjectFile) {
+        guard isEditable(file) else {
+            errorMessage = "This file type is not supported by the text editor yet."
+            return
+        }
         do {
-            fileContents = try store?.readTextFile(at: file.url) ?? ""
+            let text = try store?.readTextFile(at: file.url) ?? ""
+            fileContents = text
+            originalContents = text
             selectedFile = file
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    private func isPreviewable(_ file: SharkyProjectFile) -> Bool {
-        ["swift", "md", "txt", "json", "yml", "yaml", "plist", "xml"].contains(file.fileExtension)
+    private func save(_ file: SharkyProjectFile) {
+        guard let store else {
+            errorMessage = "No project is currently open."
+            return
+        }
+        isSaving = true
+        do {
+            try store.writeTextFile(fileContents, to: file.url)
+            originalContents = fileContents
+            isSaving = false
+        } catch {
+            isSaving = false
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func resetEditor() {
+        fileContents = ""
+        originalContents = ""
+        isSaving = false
+    }
+
+    private func isEditable(_ file: SharkyProjectFile) -> Bool {
+        ["swift", "md", "txt", "json", "yml", "yaml", "plist", "xml", "html", "css", "js", "ts", "py", "sh", "toml", "entitlements"].contains(file.fileExtension)
     }
 
     private func icon(for fileExtension: String) -> String {
         switch fileExtension {
         case "swift": "swift"
-        case "json", "yml", "yaml", "plist", "xml": "curlybraces"
+        case "json", "yml", "yaml", "plist", "xml", "toml": "curlybraces"
         case "png", "jpg", "jpeg", "heic", "svg": "photo"
         default: "doc.text"
         }
