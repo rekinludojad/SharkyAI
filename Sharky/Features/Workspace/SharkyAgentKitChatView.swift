@@ -119,7 +119,7 @@ struct SharkyAgentKitChatView: View {
         let chat = AgentChat(
             store: library.store,
             projectID: projectID,
-            builder: SharkyAppwrightAgentBuilder()
+            builder: SharkyAppwrightAgentBuilder(),
             isKnownSymbol: { _ in false },
             backend: { model in
                 if let installed = modelStore.installedModels.first(where: { $0.id == model.id }) {
