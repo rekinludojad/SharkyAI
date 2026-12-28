@@ -283,7 +283,10 @@ final class ProjectWorkspace {
 
         let base = project.url.standardizedFileURL
         let url = base.appendingPathComponent(relativePath).standardizedFileURL
-        guard url.path.hasPrefix(base.path + "/") else { throw ProjectWorkspaceError.unsafePath }
+        guard url.path.hasPrefix(base.path + "/"),
+              Self.textExtensions.contains(url.pathExtension.lowercased()) else {
+            throw ProjectWorkspaceError.unsafePath
+        }
 
         var cursor = base
         for component in components {
