@@ -22,6 +22,7 @@ struct SharkyWorkspaceView: View {
     @State private var renameTarget: SharkyProjectFile?
     @State private var renameManagedFileName = ""
     @State private var deleteTarget: SharkyProjectFile?
+    @State private var isShowingProjectSettings = false
     @State private var hasSecurityScopedAccess = false
     @State private var isSaving = false
     @State private var showDiscardConfirmation = false
@@ -95,6 +96,17 @@ struct SharkyWorkspaceView: View {
                 }
             }
             .sheet(isPresented: $isCreatingAppwrightProject) { newAppwrightProjectSheet }
+            .sheet(isPresented: $isShowingProjectSettings, onDismiss: refreshProjectFromAppwright) {
+                if let project, let library = appwrightLibrary {
+                    AppwrightProjectSettingsView(
+                        library: library,
+                        projectID: project.id,
+                        supportedSDKVersions: AppwrightEngineCatalog.supportedIOSSDKVersions
+                    )
+                } else {
+                    ContentUnavailableView("Project settings unavailable", systemImage: "slider.horizontal.3")
+                }
+            }
             .sheet(isPresented: $isCreatingManagedFile) {
                 AppwrightFileNameSheet(title: "New Swift file", fileName: $newManagedFileName, actionTitle: "Create") {
                     createManagedFile()
@@ -414,6 +426,20 @@ struct SharkyWorkspaceView: View {
                         Text(project.rootURL.lastPathComponent)
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if appwrightLibrary != nil && directoryURLs.isEmpty {
+                        Button {
+                            isShowingProjectSettings = true
+                        } label: {
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(SharkyTheme.primary)
+                                .padding(9)
+                                .background(SharkyTheme.elevated, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Project settings")
                     }
                 }
                 .padding(.vertical, 6)
@@ -916,6 +942,15 @@ struct SharkyWorkspaceView: View {
         fileContents = ""
         originalContents = ""
         hasSecurityScopedAccess = false
+        refreshFiles()
+    }
+
+    private func refreshProjectFromAppwright() {
+        guard let current = project,
+              let library = AppwrightProjectLibrary.locate(at: current.rootURL),
+              let updated = try? library.load(current.id) else { return }
+        project = SharkyProject(id: updated.id, name: updated.name, rootURL: current.rootURL)
+        managedProjects = library.list()
         refreshFiles()
     }
 
