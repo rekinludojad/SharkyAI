@@ -49,7 +49,7 @@ enum ProjectWorkspaceError: LocalizedError {
         case .unsafeEdit: "The proposed edit no longer matches the file exactly. Nothing was changed."
         case .noChanges: "The agent did not propose any file changes."
         case .emptyProject: "The selected folder contains no importable text files."
-        case .projectTooLarge: "The import exceeds the 40 MB project limit."
+        case .projectTooLarge: "The import exceeds the 100 MB project limit."
         case .tooManyFiles: "The project contains more than 5,000 files."
         }
     }
@@ -304,24 +304,29 @@ final class ProjectWorkspace {
     private func copyDirectory(_ source: URL, to destination: URL, bytes: inout Int, count: inout Int) throws {
         let ignored: Set<String> = [
             ".git", ".build", ".swiftpm", "DerivedData", "node_modules", "Pods",
-            "Carthage", "build", "Vendor", "dist", "coverage", ".next", ".DS_Store"
+            "Carthage", "build", "Vendor", "dist", "coverage", ".next", ".DS_Store",
+            ".app", ".framework", ".xcframework", ".dSYM", ".mlmodelc"
+        ]
+        let blockedExtensions: Set<String> = [
+            "p12", "p8", "mobileprovision", "provisionprofile", "cer", "crt", "key", "pem",
+            "env", "ipa", "zip", "tar", "gz", "7z", "rar", "dmg", "pkg", "gguf", "mlmodelc"
         ]
         let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
         for child in try fileManager.contentsOfDirectory(at: source, includingPropertiesForKeys: keys, options: []) {
             let name = child.lastPathComponent
-            if ignored.contains(name) { continue }
+            let ext = child.pathExtension.lowercased()
+            if ignored.contains(name) || name.hasPrefix(".env") || blockedExtensions.contains(ext) { continue }
             let values = try child.resourceValues(forKeys: Set(keys))
             guard values.isSymbolicLink != true else { continue }
             let target = destination.appendingPathComponent(name)
             if values.isDirectory == true {
                 try fileManager.createDirectory(at: target, withIntermediateDirectories: true)
                 try copyDirectory(child, to: target, bytes: &bytes, count: &count)
-            } else if values.isRegularFile == true,
-                      Self.textExtensions.contains(child.pathExtension.lowercased()) {
+            } else if values.isRegularFile == true {
                 let size = values.fileSize ?? 0
-                guard size <= 512_000 else { continue }
+                guard size <= 10 * 1_024 * 1_024 else { continue }
                 bytes += size
-                guard bytes <= 40 * 1_024 * 1_024 else { throw ProjectWorkspaceError.projectTooLarge }
+                guard bytes <= 100 * 1_024 * 1_024 else { throw ProjectWorkspaceError.projectTooLarge }
                 try fileManager.copyItem(at: child, to: target)
                 count += 1
                 guard count <= 5_000 else { throw ProjectWorkspaceError.tooManyFiles }
