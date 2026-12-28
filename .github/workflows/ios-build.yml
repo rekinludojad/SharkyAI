@@ -33,8 +33,7 @@ jobs:
           installer -pkg "$RUNNER_TEMP/swiftly.pkg" -target CurrentUserHomeDirectory
           "$HOME/.swiftly/bin/swiftly" init --quiet-shell-followup
           source "$HOME/.swiftly/env.sh"
-          swiftly install 6.4.4
-          swiftly use 6.4.4
+          swiftly install --use --assume-yes 6.4.4
           echo "$HOME/.swiftly/bin" >> "$GITHUB_PATH"
           echo "TOOLCHAINS=swift" >> "$GITHUB_ENV"
           swift --version
