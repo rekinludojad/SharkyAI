@@ -14,6 +14,12 @@ struct SharkyLlamaAgentBackend: AgentBackend {
     let modelURL: URL
     let modelID: String
 
+    /// A byte ceiling keeps the prompt comfortably below the local model's 4K-token context.
+    /// The exact tokenizer count is still checked by SharkyLlamaEngine before inference.
+    static let maxPromptUTF8Bytes = 9_000
+    private static let maxSystemUTF8Bytes = 3_200
+    private static let maxHistoryMessages = 8
+
     func turn(
         system: String,
         messages: [AgentMessage],
@@ -48,7 +54,7 @@ struct SharkyLlamaAgentBackend: AgentBackend {
         let output = try await SharkyLlamaEngine().generate(
             prompt: prompt,
             modelURL: modelURL,
-            maximumTokens: 1_600
+            maximumTokens: 1_000
         )
         let response = Self.decodeResponse(output)
 
@@ -117,32 +123,39 @@ struct SharkyLlamaAgentBackend: AgentBackend {
         \(toolSection)
         """
 
-        let history = messages.suffix(12).map { message in
+        let systemBudget = max(
+            0,
+            Self.maxPromptUTF8Bytes - localInstructions.utf8.count - 2_400
+        )
+        let boundedSystem = Self.suffix(system, maxUTF8Bytes: min(Self.maxSystemUTF8Bytes, systemBudget))
+        let completeSystem = "\(boundedSystem)\n\n\(localInstructions)"
+        let isQwen = modelID.lowercased().contains("qwen")
+        let prefix = isQwen
+            ? "<|im_start|>system\n\(completeSystem)\n<|im_end|>\n"
+            : "SYSTEM:\n\(completeSystem)\n\nCONVERSATION:\n"
+        let ending = isQwen ? "<|im_start|>assistant\n" : "\nASSISTANT:\n"
+
+        let history = messages.suffix(Self.maxHistoryMessages).map { message in
             let role = message.role == .assistant ? "assistant" : "user"
             let content = message.content.map(Self.render).joined(separator: "\n")
             return Self.message(role: role, content: content, modelID: modelID)
         }.joined(separator: "\n")
+        let historyBudget = max(0, Self.maxPromptUTF8Bytes - prefix.utf8.count - ending.utf8.count)
+        let boundedHistory = Self.suffix(history, maxUTF8Bytes: historyBudget)
+        return prefix + boundedHistory + ending
+    }
 
-        let completeSystem = "\(system)\n\n\(localInstructions)"
-        if modelID.lowercased().contains("qwen") {
-            return """
-            <|im_start|>system
-            \(completeSystem)
-            <|im_end|>
-            \(history)
-            <|im_start|>assistant
-            """
+    /// Keeps the tail of a string without cutting a UTF-8 scalar in half.
+    private static func suffix(_ text: String, maxUTF8Bytes: Int) -> String {
+        guard maxUTF8Bytes > 0 else { return "" }
+        let bytes = Array(text.utf8)
+        guard bytes.count > maxUTF8Bytes else { return text }
+        var start = bytes.count - maxUTF8Bytes
+        while start < bytes.count && (bytes[start] & 0b1100_0000) == 0b1000_0000 {
+            start += 1
         }
-
-        return """
-        SYSTEM:
-        \(completeSystem)
-
-        CONVERSATION:
-        \(history)
-
-        ASSISTANT:
-        """
+        guard start < bytes.count else { return "" }
+        return String(decoding: bytes[start...], as: UTF8.self)
     }
 
     /// Turns AgentKit's typed message blocks into readable, loss-minimizing local conversation text.
