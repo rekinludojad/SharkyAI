@@ -41,6 +41,12 @@ targets:
         buildPhase: resources
       - path: licenses/QuietGPT-MIT.txt
         buildPhase: resources
+      - path: Vendor/Appwright/third-party-licenses
+        type: folder
+        buildPhase: resources
+      - path: Vendor/Appwright/vendor/LiveContainer/LICENSES
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: LlamaSwiftPackage
         product: LlamaSwift
