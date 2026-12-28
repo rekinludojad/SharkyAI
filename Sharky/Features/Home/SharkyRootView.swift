@@ -23,7 +23,7 @@ struct SharkyRootView: View {
                 Group {
                     switch selectedTab {
                     case .build: buildHome
-                    case .projects: SharkyWorkspaceView(modelStore: modelStore, pendingProjectPrompt: $pendingProjectPrompt)
+                    case .projects: SharkyWorkspaceView(modelStore: modelStore, pendingProjectPrompt: $pendingProjectPrompt, onInstallSDK: { showSDKSetup = true })
                     case .models: SharkyModelsView(modelStore: modelStore)
                     case .activity:
                         ContentUnavailableView("Build activity", systemImage: "waveform.path", description: Text("Build logs and agent actions will appear here when the build engine is connected."))
