@@ -154,8 +154,8 @@ struct SharkyWorkspaceStore: Sendable {
         try Data(text.utf8).write(to: safeURL, options: .atomic)
     }
 
-    /// Indexes every eligible text source, then keeps the most relevant complete files within the
-    /// model-context byte budget. There is deliberately no file-count or per-file 5 KB ceiling.
+    /// Indexes every eligible text source and ranks candidates before loading the best-fitting
+    /// complete files. The full project is scanned, but source contents are not all retained in memory.
     func projectContext(matching request: String, maxTotalBytes: Int = 32_000) throws -> [SharkyProjectContextFile] {
         let byteBudget = max(0, maxTotalBytes)
         guard byteBudget > 0 else { return [] }
@@ -186,13 +186,13 @@ struct SharkyWorkspaceStore: Sendable {
         )
 
         struct Candidate {
-            let file: SharkyProjectContextFile
+            let url: URL
+            let relativePath: String
             let byteCount: Int
             let score: Int
         }
 
-        var selected: [Candidate] = []
-        var selectedByteCount = 0
+        var candidates: [Candidate] = []
 
         while let candidateURL = enumerator.nextObject() as? URL {
             let values = try? candidateURL.resourceValues(
@@ -220,8 +220,8 @@ struct SharkyWorkspaceStore: Sendable {
             guard declaredSize > 0, declaredSize <= byteBudget else { continue }
 
             let safeURL = candidateURL.standardizedFileURL.resolvingSymlinksInPath()
-            guard isInsideProject(safeURL, root: root) else { continue }
-            guard let text = try? readTextFile(at: safeURL) else { continue }
+            guard isInsideProject(safeURL, root: root),
+                  let text = try? readTextFile(at: safeURL) else { continue }
 
             let actualSize = text.utf8.count
             guard actualSize > 0, actualSize <= byteBudget else { continue }
@@ -241,34 +241,40 @@ struct SharkyWorkspaceStore: Sendable {
             }
             let score = (pathMatches * 100) + (contentMatches * 8) + max(0, 30 - contextPriority(relativePath) * 10)
 
-            selected.append(
+            candidates.append(
                 Candidate(
-                    file: SharkyProjectContextFile(relativePath: relativePath, content: text),
+                    url: safeURL,
+                    relativePath: relativePath,
                     byteCount: actualSize,
                     score: score
                 )
             )
-            selected.sort {
-                if $0.score != $1.score { return $0.score > $1.score }
-                let lhsPriority = contextPriority($0.file.relativePath)
-                let rhsPriority = contextPriority($1.file.relativePath)
-                if lhsPriority != rhsPriority { return lhsPriority < rhsPriority }
-                return $0.file.relativePath.localizedStandardCompare($1.file.relativePath) == .orderedAscending
-            }
-
-            // Keep only the best-fitting slice as the index walks the project. Memory use stays
-            // bounded by the requested context budget plus at most one candidate file.
-            selectedByteCount = 0
-            var fitting: [Candidate] = []
-            for item in selected {
-                guard item.byteCount <= byteBudget - selectedByteCount else { continue }
-                fitting.append(item)
-                selectedByteCount += item.byteCount
-            }
-            selected = fitting
         }
 
-        return selected.map(\.file)
+        candidates.sort {
+            if $0.score != $1.score { return $0.score > $1.score }
+            let lhsPriority = contextPriority($0.relativePath)
+            let rhsPriority = contextPriority($1.relativePath)
+            if lhsPriority != rhsPriority { return lhsPriority < rhsPriority }
+            return $0.relativePath.localizedStandardCompare($1.relativePath) == .orderedAscending
+        }
+
+        var selected: [SharkyProjectContextFile] = []
+        var consumedBytes = 0
+        for candidate in candidates {
+            guard candidate.byteCount <= byteBudget - consumedBytes,
+                  let text = try? readTextFile(at: candidate.url) else { continue }
+            let actualSize = text.utf8.count
+            guard actualSize > 0, actualSize <= byteBudget - consumedBytes else { continue }
+
+            selected.append(
+                SharkyProjectContextFile(relativePath: candidate.relativePath, content: text)
+            )
+            consumedBytes += actualSize
+            if consumedBytes == byteBudget { break }
+        }
+
+        return selected
     }
 
     /// Apply only explicitly approved changes. Existing contents and new-file collisions are checked before the first write.
