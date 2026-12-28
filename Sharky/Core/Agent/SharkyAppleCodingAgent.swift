@@ -1,8 +1,18 @@
 import Foundation
+
+/// Shared proposal type used by every local inference engine.
+struct SharkyCodingEditDraft: Codable, Sendable {
+    let summary: String
+    let explanation: String
+    let replacement: String
+}
+
+#if canImport(FoundationModels)
 import FoundationModels
 
+@available(iOS 26.0, *)
 @Generable
-struct SharkyCodingEditDraft {
+private struct SharkyGeneratedCodingEditDraft {
     @Guide(description: "A short title describing the proposed code change.")
     var summary: String
 
@@ -15,14 +25,17 @@ struct SharkyCodingEditDraft {
 
 struct SharkyAppleCodingAgent {
     var isAvailable: Bool {
-        SystemLanguageModel.default.availability == .available
+        guard #available(iOS 26.0, *) else { return false }
+        return SystemLanguageModel.default.availability == .available
     }
 
     func propose(instruction: String, path: String, source: String) async throws -> SharkyCodingEditDraft {
+        guard #available(iOS 26.0, *) else {
+            throw SharkyCodingAgentError.modelUnavailable
+        }
         guard isAvailable else {
             throw SharkyCodingAgentError.modelUnavailable
         }
-
         guard source.utf8.count <= 180_000 else {
             throw SharkyCodingAgentError.fileTooLarge
         }
@@ -54,23 +67,40 @@ struct SharkyAppleCodingAgent {
         """
         let response = try await session.respond(
             to: prompt,
-            generating: SharkyCodingEditDraft.self,
+            generating: SharkyGeneratedCodingEditDraft.self,
             options: GenerationOptions(sampling: .greedy)
         )
-        return response.content
+        return SharkyCodingEditDraft(
+            summary: response.content.summary,
+            explanation: response.content.explanation,
+            replacement: response.content.replacement
+        )
     }
 }
+#else
+/// Fallback keeps the app buildable with SDKs that do not ship FoundationModels.
+struct SharkyAppleCodingAgent {
+    var isAvailable: Bool { false }
+
+    func propose(instruction: String, path: String, source: String) async throws -> SharkyCodingEditDraft {
+        throw SharkyCodingAgentError.modelUnavailable
+    }
+}
+#endif
 
 enum SharkyCodingAgentError: LocalizedError {
     case modelUnavailable
     case fileTooLarge
+    case invalidModelResponse
 
     var errorDescription: String? {
         switch self {
         case .modelUnavailable:
-            "Apple Intelligence is unavailable. Enable it in Settings and try again."
+            "Apple Intelligence is unavailable. Download a local GGUF model in the Models tab or enable Apple Intelligence."
         case .fileTooLarge:
             "This file is too large to send to the on-device coding model."
+        case .invalidModelResponse:
+            "The local model did not return a valid edit proposal. Try a shorter instruction."
         }
     }
 }

@@ -1,54 +1,56 @@
 # Sharky AI 🦈
 
-**An iPhone-first AI app studio for building real iOS projects.**
+**An iPhone-first, local-AI app studio for building real iOS projects.**
 
-Sharky is being designed around an Appwright-style workflow: describe an app, let an agent plan and edit a real Swift project, review every change, run an iOS build, and retrieve an IPA after signing is configured.
+Sharky is being designed around an Appwright-style workflow: describe an app, let a coding agent understand a real Swift project, review proposed edits, build for iPhone, and retrieve an IPA after signing is configured.
 
-## Product rules
+## Non-negotiable product rules
 
-- Free-first: no paid API, subscription, credits, or paid hosting requirement.
-- No mandatory model downloads and no multi-gigabyte model weights inside the base IPA.
-- Optional local AI engines can be downloaded on demand.
-- Real project files, reviewable diffs, and explicit approval for edits.
-- Build status must be honest: source code, simulator builds, and signed device IPAs are different deliverables.
-- iPhone is the control surface; GitHub-hosted macOS runners provide the Xcode build environment.
+- **Free to use:** no paid AI APIs, subscriptions, credits, paid inference endpoints, or required paid hosting.
+- **Local AI first:** llama.cpp runs compatible GGUF models on the iPhone. Apple Foundation Models is an optional on-device provider.
+- **No bundled model weights:** models are downloaded or imported separately and stored on the device.
+- **Offline inference:** once a GGUF model is present, prompting and generation happen locally.
+- **Review before write:** generated edits are proposals. They are never saved without explicit user action.
+- **Honest delivery:** a simulator build, unsigned iPhone app, signed archive, and installable IPA are different things.
 
 ## Current implementation
 
-- [x] Repository and QuietGPT upstream/license audit.
-- [x] Workspace project/file models and root-confined file store.
-- [x] Agent action, approval, and proposed-change models.
-- [x] Initial workspace browser and text preview.
-- [x] Lightweight native SwiftUI app entry point and Sharky design tokens.
-- [x] Initial app-studio home screen and navigation shell.
-- [x] XcodeGen project definition.
-- [x] GitHub Actions workflow for an unsigned iOS Simulator build.
-- [x] Free-first architecture and delivery plan in [docs/LEAN_ARCHITECTURE.md](docs/LEAN_ARCHITECTURE.md).
-- [ ] Connect the iOS Files document picker and security-scoped folders.
-- [ ] Add source editor, tabs, search, and diff review.
-- [ ] Add provider-neutral coding agent protocol and safe patch application.
-- [ ] Add GitHub repository sync with explicit commit/push approval.
-- [ ] Validate the simulator workflow and fix any compiler issues.
-- [ ] Add user-configured signing and IPA export.
-- [ ] Validate on a physical iPhone.
+- [x] SwiftUI app shell, navigation, and design tokens.
+- [x] Workspace folder picker, security-scoped access, browsing, and text editor.
+- [x] Atomic save and unsaved-change protection.
+- [x] Path confinement and symlink escape checks in the workspace store.
+- [x] Optional Apple Foundation Models adapter with SDK availability fallback.
+- [x] llama.cpp runtime dependency through the public llama.swift Swift package.
+- [x] GGUF model manager: download, import from Files, select, and remove.
+- [x] Starter catalog entry for Qwen2.5-Coder-1.5B-Instruct GGUF (Q4_K_M, Apache 2.0).
+- [x] Local single-file coding proposal flow using the selected GGUF model.
+- [x] Manual review before applying a proposal to the editor.
+- [x] GitHub Actions workflow for an unsigned physical-iPhone build.
+- [ ] Multi-file project context, structured plan, exact diffs, and transactional apply/rollback.
+- [ ] GitHub repository sync with explicit commit/push approval.
+- [ ] Automated build-log diagnosis and repair loop.
+- [ ] User-configured signing and IPA export.
+- [ ] Validation on a physical iPhone.
 
 ## Architecture
 
-Sharky has three intentionally separate layers:
+1. **Core app:** SwiftUI interface, workspace, editor, project history, agent approvals, and GitHub sync.
+2. **Local AI:** llama.cpp via llama.swift, with optional Apple Foundation Models. Model downloads are separate from the IPA.
+3. **Build engine:** GitHub Actions macOS runners compile an unsigned iPhone app. Signing and IPA export are a separate step.
 
-1. **Core app:** SwiftUI interface, workspace, editor, project history, agent approvals, and GitHub.
-2. **Optional AI engine:** local models or explicitly configured free endpoints. Model downloads are separate from the IPA.
-3. **Build engine:** macOS CI for Xcode compilation, test logs, signing, and artifact delivery.
+## Local AI documentation
+
+See [docs/LOCAL_AI.md](docs/LOCAL_AI.md) for runtime details, model licensing, storage, and privacy behavior.
 
 ## QuietGPT inspiration and attribution
 
-The planned visual and interaction reference is [pdsdm/QuietGPT](https://github.com/pdsdm/QuietGPT), which is distributed under the MIT License. Sharky is an independent product with its own name, icon, bundle identifier, and branding. We are selectively recreating useful design patterns rather than importing the entire upstream app and its model/runtime dependencies.
+The visual and interaction reference is [pdsdm/QuietGPT](https://github.com/pdsdm/QuietGPT), distributed under the MIT License. Sharky is an independent product with its own name, icon, bundle identifier, and branding. It selectively recreates useful design patterns rather than importing the entire upstream app and its model/runtime dependencies.
 
 When upstream source is incorporated, its MIT license and all applicable third-party notices must be retained. Fonts, model weights, model data, and other bundled materials may have separate licenses.
 
 ## Build and signing
 
-The repository includes an XcodeGen project definition and a GitHub Actions simulator-build workflow. The first CI target is an unsigned simulator build. A simulator app is not an installable iPhone IPA. Device archive and IPA export require a valid signing identity and provisioning setup, configured securely as CI secrets. Never commit certificates, private keys, provisioning profiles, or API tokens.
+The XcodeGen project definition resolves the llama.cpp runtime and the GitHub Actions workflow builds for the generic physical iPhone target. The build artifact is unsigned and is not directly installable. Device signing and IPA export require a valid signing identity and provisioning setup. Never commit certificates, private keys, provisioning profiles, or API tokens.
 
 ## Development principles
 
