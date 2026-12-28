@@ -35,6 +35,33 @@ final class SharkyLlamaEngineTests: XCTestCase {
         )
     }
 
+    func testDefaultGenerationBudgetScalesWithModelContext() {
+        XCTAssertEqual(
+            SharkyLlamaEngine.boundedGenerationTokens(
+                promptTokenCount: 1_000,
+                contextTokenLimit: 12_000
+            ),
+            4_000
+        )
+        XCTAssertEqual(
+            SharkyLlamaEngine.boundedGenerationTokens(
+                promptTokenCount: 1_000,
+                contextTokenLimit: 6_000
+            ),
+            2_000
+        )
+    }
+
+    func testDefaultGenerationBudgetUsesOnlyRemainingContext() {
+        XCTAssertEqual(
+            SharkyLlamaEngine.boundedGenerationTokens(
+                promptTokenCount: 5_500,
+                contextTokenLimit: 6_000
+            ),
+            500
+        )
+    }
+
     func testGenerationBudgetRejectsInvalidLimits() {
         XCTAssertEqual(
             SharkyLlamaEngine.boundedGenerationTokens(
