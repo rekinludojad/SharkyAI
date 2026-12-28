@@ -468,7 +468,7 @@ private struct CodingAgentSheet: View {
                 Button("Apply changes", role: .destructive) { applyProposal() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Original files will be backed up in the project before the edits are written.")
+                Text("Original files will be backed up in Sharky AI's private app storage before edits are written.")
             }
         }
         .presentationDetents([.large])
@@ -506,7 +506,7 @@ private struct CodingAgentSheet: View {
         guard let proposal else { return }
         do {
             let count = try workspace.apply(proposal, to: project)
-            status = "Applied \(count) reviewed change(s). Backup copies are stored in the project's .sharkyai folder."
+            status = "Applied \(count) reviewed change(s). Backup copies are stored in Sharky AI's private app storage."
             self.proposal = nil
         } catch {
             status = error.localizedDescription
