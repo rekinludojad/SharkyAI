@@ -18,6 +18,14 @@ settings:
     TARGETED_DEVICE_FAMILY: 1
     SUPPORTS_MACCATALYST: NO
     ENABLE_PREVIEWS: YES
+    LC_ROOT: $(SRCROOT)/Vendor/Appwright/vendor/LiveContainer
+    LC_HEADER_SEARCH_PATHS: >-
+      $(LC_ROOT)/LiveContainer $(LC_ROOT)/LiveContainer/Tweaks $(LC_ROOT)/litehook/src
+      $(LC_ROOT)/litehook/external/include $(LC_ROOT)/LiveContainerSwiftUI/Utilities
+      $(LC_ROOT)/LiveContainerSwiftUI/Models $(LC_ROOT)/LiveContainerSwiftUI/MultitaskSupport
+      $(SRCROOT)/Vendor/Appwright/host/EditRunKit/Sources/GuestCapture/include
+      $(SRCROOT)/Vendor/Appwright/host/GuestShot $(SRCROOT)/Vendor/Appwright/host/GuestNotify
+    HEADER_SEARCH_PATHS: $(inherited) $(LC_HEADER_SEARCH_PATHS)
 packages:
   LlamaSwiftPackage:
     url: https://github.com/mattt/llama.swift
@@ -120,14 +128,6 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         SWIFT_OBJC_BRIDGING_HEADER: Vendor/Appwright/host/Sources/Runtime/LCRuntime-Bridging.h
-        LC_ROOT: $(SRCROOT)/Vendor/Appwright/vendor/LiveContainer
-        LC_HEADER_SEARCH_PATHS: >-
-          $(LC_ROOT)/LiveContainer $(LC_ROOT)/LiveContainer/Tweaks $(LC_ROOT)/litehook/src
-          $(LC_ROOT)/litehook/external/include $(LC_ROOT)/LiveContainerSwiftUI/Utilities
-          $(LC_ROOT)/LiveContainerSwiftUI/Models $(LC_ROOT)/LiveContainerSwiftUI/MultitaskSupport
-          $(SRCROOT)/Vendor/Appwright/host/EditRunKit/Sources/GuestCapture/include
-          $(SRCROOT)/Vendor/Appwright/host/GuestShot $(SRCROOT)/Vendor/Appwright/host/GuestNotify
-        HEADER_SEARCH_PATHS: $(inherited) $(LC_HEADER_SEARCH_PATHS)
         OTHER_LDFLAGS: ["-lc++"]
         CLANG_CXX_LANGUAGE_STANDARD: gnu++20
     entitlements:
