@@ -157,10 +157,12 @@ final class CodingWorkspaceStore {
         status = "Saved \\(selectedFilePath)."
     }
 
-    func accept(_ proposal: CodingEditDraft, for path: String) throws {
-        guard let projectURL else {
-            throw WorkspaceError.noSelectedFile
+    func accept(_ proposal: CodingEditDraft, for path: String, in projectID: UUID) throws {
+        guard selectedProjectID == projectID,
+              let project = projects.first(where: { $0.id == projectID }) else {
+            throw WorkspaceError.projectChanged
         }
+        let projectURL = rootURL.appendingPathComponent(project.folderName, isDirectory: true)
         let target = projectURL.appendingPathComponent(path).standardizedFileURL
         guard isInsideProject(target, root: projectURL) else {
             throw WorkspaceError.invalidPath
@@ -233,7 +235,7 @@ final class CodingWorkspaceStore {
     }
 
     enum WorkspaceError: LocalizedError {
-        case emptyProject, noSelectedFile, invalidPath, fileTooLarge, projectTooLarge, tooManyFiles
+        case emptyProject, noSelectedFile, invalidPath, fileTooLarge, projectTooLarge, tooManyFiles, projectChanged
 
         var errorDescription: String? {
             switch self {
@@ -243,6 +245,7 @@ final class CodingWorkspaceStore {
             case .fileTooLarge: "The generated file is too large to save."
             case .projectTooLarge: "This project exceeds the 40 MB import limit."
             case .tooManyFiles: "This project contains more than 5,000 files."
+            case .projectChanged: "The active project changed while the proposal was being generated. Generate it again for the selected project."
             }
         }
     }
