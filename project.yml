@@ -60,6 +60,11 @@ targets:
       base:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+    preBuildScripts:
+      - name: Stage Appwright SDK indexes
+        script: |
+          "${SRCROOT}/scripts/stage-appwright-sdk-indexes.sh" "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
+        basedOnDependencyAnalysis: false
 
   SharkyTests:
     type: bundle.unit-test
