@@ -29,12 +29,13 @@ The current branch, `foundation/import-quietgpt`, is the integration branch for 
 | Design | Theme, typography, motion, haptics, Liquid/Metal visual components |
 | AI | Core ML text engine, llama.cpp integration, Apple Foundation Models fallback |
 | Chat | Streaming chat, history, markdown/code blocks, tool routing |
-| Agent | Existing web agent and tool execution patterns; initial on-device code-edit proposal engine |\n| Coding workspace | Local project import, file browser, editor, save, and proposal review UI |
+| Agent | Existing web agent and tool execution patterns; initial on-device code-edit proposal engine |
+| Coding workspace | Local project import, file browser, editor, save, and proposal review UI |
 | Keyboard | Custom keyboard extension and shared rewrite engine |
 | Tests | Upstream XCTest suite, renamed to Sharky AI targets |
 | Build | XcodeGen project definition and llama.cpp build script |
 
-The coding workspace and developer-agent capabilities are the next major implementation phase. The existing general-purpose chat agent is not yet a full Swift coding agent.
+The current coding workspace and local edit proposal engine are an early foundation. They are not yet a full autonomous coding agent: they do not run shell commands, invoke Xcode, use remote coding models, or perform Git operations.
 
 ## Build requirements and constraints
 
