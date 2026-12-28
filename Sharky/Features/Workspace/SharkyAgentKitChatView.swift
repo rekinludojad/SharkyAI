@@ -38,7 +38,7 @@ struct SharkyAgentKitChatView: View {
                         Text("READ ONLY")
                             .font(.system(size: 8, weight: .bold, design: .monospaced))
                             .foregroundStyle(SharkyTheme.accent)
-                        Text("BUILD / RUN OFF")
+                        Text("READ ONLY · BUILD OFF")
                             .font(.system(size: 8, weight: .bold, design: .monospaced))
                             .foregroundStyle(SharkyTheme.warning)
                     }
