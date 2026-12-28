@@ -640,7 +640,7 @@ struct SharkyWorkspaceView: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "bubble.left.and.bubble.right.fill")
-                        Text("OPEN FULL APPWRIGHT AGENT")
+                        Text("OPEN APPWRIGHT CHAT")
                         Spacer()
                         Image(systemName: "arrow.up.right")
                     }
@@ -653,7 +653,7 @@ struct SharkyWorkspaceView: View {
                 }
                 .buttonStyle(SharkyPressStyle())
                 .disabled(modelStore.selectedModel == nil || isPlanningProject)
-                Text("Uses Appwright's project tools, chat history and checkpoints. Build and launch remain disabled until the on-device runtime is integrated.")
+                Text("Read-only project inspection and chat history. File mutations, build and launch stay disabled until review-gated write tools and the on-device runtime are integrated.")
                     .font(.system(size: 10))
                     .foregroundStyle(SharkyTheme.secondary)
             }
