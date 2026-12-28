@@ -33,7 +33,6 @@ Sharky is evolving into a native iPhone app studio: describe an app, let a codin
 - [ ] GitHub repository sync with explicit commit/push approval.
 - [ ] Automated build-log diagnosis and repair loop.
 - [x] Pin Appwright upstream source as a reviewed Git submodule.
-- [ ] Integrate Appwright's reusable EditRunKit package into the Sharky app target.
 - [x] Pin Appwright source and link the reusable `EditRunKit` package into the Sharky app target.
 - [x] Add Appwright's `AgentKit` project model to the Sharky app target.
 - [x] Create and reopen native SwiftUI projects with Appwright's `ProjectStore` and starter templates.
@@ -51,7 +50,7 @@ Sharky is evolving into a native iPhone app studio: describe an app, let a codin
 3. **AI:** local GGUF inference and optional Apple Foundation Models, with a path to connect the coding agent to the full project/build-fix loop.
 4. **Signing:** import the user's own `.p12` certificate on the iPhone. Certificates and passwords must never be committed to the repository.
 
-The GitHub Actions build remains a development fallback until the on-device engine is integrated and validated. The Sharky app target now links Appwright's `EditRunKit` and `AgentKit` packages. Sharky can create and persist native projects using Appwright's `ProjectStore` and templates. This is the project/core foundation, not yet the full compiler or guest runtime.
+The GitHub Actions build remains a development fallback until the on-device engine is integrated and validated. The Sharky app target links Appwright's `EditRunKit` and `AgentKit` packages. Sharky can create and persist native projects using Appwright's `ProjectStore` and templates. The compiler pipeline, ToolchainKit, LiveContainer guest runtime, and IPA export still require host-level integration; see [APPWRIGHT_INTEGRATION.md](docs/APPWRIGHT_INTEGRATION.md).
 
 ## Local AI documentation
 
