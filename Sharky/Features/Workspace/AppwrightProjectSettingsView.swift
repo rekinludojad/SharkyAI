@@ -95,7 +95,7 @@ struct AppwrightProjectSettingsView: View {
                 }
 
                 Section {
-                    Text("These settings are saved in Appwright's project manifest. They do not start a build yet.")
+                    Text("These settings are saved in Appwright's project manifest and are used by the on-device compiler when you build this project.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
