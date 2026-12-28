@@ -14,6 +14,7 @@ struct SharkyAgentKitChatView: View {
     @State private var host: SharkyAgentKitChatHost?
     @State private var setupError: String?
     @State private var isShowingProposalReview = false
+    @State private var proposalSeed = ""
 
     private var selectedModelName: String {
         modelStore.selectedModel?.name ?? "No local model"
@@ -28,6 +29,10 @@ struct SharkyAgentKitChatView: View {
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
+                            let draft = session.draftText.trimmingCharacters(in: .whitespacesAndNewlines)
+                            proposalSeed = draft.isEmpty
+                                ? (session.chat.thread?.requests.last?.prompt ?? "")
+                                : draft
                             isShowingProposalReview = true
                         } label: {
                             Image(systemName: "doc.badge.plus")
@@ -71,6 +76,7 @@ struct SharkyAgentKitChatView: View {
                 library: library,
                 projectID: projectID,
                 modelStore: modelStore,
+                initialRequest: proposalSeed,
                 onFilesChanged: onFilesChanged
             )
             .presentationDetents([.large])

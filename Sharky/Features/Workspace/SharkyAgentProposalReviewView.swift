@@ -8,6 +8,7 @@ struct SharkyAgentProposalReviewView: View {
     let library: AppwrightProjectLibrary
     let projectID: UUID
     let modelStore: SharkyModelStore
+    let initialRequest: String
     let onFilesChanged: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -135,6 +136,11 @@ struct SharkyAgentProposalReviewView: View {
         }
         .preferredColorScheme(.dark)
         .tint(SharkyTheme.primary)
+        .onAppear {
+            if request.isEmpty {
+                request = initialRequest
+            }
+        }
     }
 
     private var header: some View {

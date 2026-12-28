@@ -37,7 +37,7 @@ Sharky is evolving into a native iPhone app studio: describe an app, let a codin
 - [x] Add Appwright's `AgentKit` project model and `AgentKitUI` chat interface to the Sharky app target.
 - [x] Adapt Appwright's `AgentBackend` protocol to local GGUF inference, with no network provider or API key.
 - [x] Expose Appwright's read-only project inspection, chat history, and local GGUF agent UI.
-- [x] Add an in-chat project-proposal action that routes bounded local-GGUF edits through Sharky's per-file review, stale-content checks, transactional apply, and Undo.
+- [x] Add an in-chat project-proposal action that pre-fills from the latest chat request or unsent draft, then routes bounded local-GGUF edits through Sharky's per-file review, stale-content checks, transactional apply, and Undo.
 - [ ] Replace AgentKit's built-in direct mutation executor with a review-gated executor so native `write_file` / `edit_file` calls can use the same approval flow.
 - [ ] Connect Appwright's build/repair loop to the on-device compiler and Apple Foundation Models.
 - [x] Create and reopen native SwiftUI projects with Appwright's `ProjectStore` and starter templates.
