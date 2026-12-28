@@ -110,6 +110,11 @@ struct SharkyWorkspaceStore: Sendable {
 
     /// Returns the contents of a registered app source, or nil when the name is safe for a new app source.
     /// Orphaned on-disk files are rejected instead of being silently adopted into the manifest.
+    func newSourceManifestSnapshot(relativePath: String) throws -> [String] {
+        let (_, library) = try validatedNewAppwrightFile(relativePath)
+        return try persistedManifest(for: library).fileOrder
+    }
+
     func readProjectFileOrNil(relativePath: String) throws -> String? {
         guard !relativePath.contains("/") else { throw SharkyWorkspaceError.fileOutsideProject }
         let url = try validatedRelativeURL(relativePath, requiringManifestMember: false)
@@ -226,8 +231,11 @@ struct SharkyWorkspaceStore: Sendable {
         var seenPaths = Set<String>()
         var prepared: [(change: SharkyFileChange, url: URL, library: AppwrightProjectLibrary?)] = []
         for change in approved {
-            guard seenPaths.insert(change.relativePath).inserted else {
+            guard seenPaths.insert(change.relativePath.lowercased()).inserted else {
                 throw SharkyWorkspaceError.duplicateChangePath
+            }
+            guard change.proposedContent.utf8.count <= 40_000 else {
+                throw SharkyAgentProposalError.fileTooLarge(change.relativePath)
             }
 
             switch change.operation {
@@ -240,13 +248,26 @@ struct SharkyWorkspaceStore: Sendable {
                 prepared.append((change, url, nil))
 
             case .create:
-                guard change.originalContent.isEmpty else {
-                    throw SharkyWorkspaceError.projectChangedSincePlan(change.relativePath)
+                guard change.originalContent.isEmpty,
+                      let expectedManifestFileOrder = change.expectedManifestFileOrder else {
+                    throw SharkyWorkspaceError.projectChangedSincePlan(ProjectStore.manifestName)
                 }
-                let (url, library) = try validatedNewAppwrightFile(change.relativePath)
+                let (url, library) = try validatedNewAppwrightFile(
+                    change.relativePath,
+                    expectedManifestFileOrder: expectedManifestFileOrder
+                )
                 prepared.append((change, url, library))
             }
         }
+
+        let createSnapshots = prepared.compactMap { item in
+            item.change.operation == .create ? item.change.expectedManifestFileOrder : nil
+        }
+        if let firstSnapshot = createSnapshots.first,
+           createSnapshots.contains(where: { $0 != firstSnapshot }) {
+            throw SharkyWorkspaceError.projectChangedSincePlan(ProjectStore.manifestName)
+        }
+        var currentManifestFileOrder = createSnapshots.first
 
         var backups: [SharkyAppliedFileBackup] = []
         do {
@@ -267,11 +288,16 @@ struct SharkyWorkspaceStore: Sendable {
                     guard let library = item.library else {
                         throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
                     }
-                    _ = try library.store.addFile(
-                        project.id,
-                        name: item.change.relativePath,
-                        contents: item.change.proposedContent
+                    guard let expectedManifestFileOrder = currentManifestFileOrder else {
+                        throw SharkyWorkspaceError.projectChangedSincePlan(ProjectStore.manifestName)
+                    }
+                    try library.addReviewedFile(
+                        item.change.relativePath,
+                        contents: item.change.proposedContent,
+                        to: project.id,
+                        expectedFileOrder: expectedManifestFileOrder
                     )
+                    currentManifestFileOrder = expectedManifestFileOrder + [item.change.relativePath]
                     backups.append(
                         SharkyAppliedFileBackup(
                             relativePath: item.change.relativePath,
@@ -292,7 +318,11 @@ struct SharkyWorkspaceStore: Sendable {
                 case .create:
                     if let (url, library) = try? registeredAppwrightFile(backup.relativePath),
                        (try? readTextFile(at: url)) == backup.appliedContent {
-                        try? library.deleteFile(backup.relativePath, from: project.id)
+                        try? library.deleteReviewedFile(
+                            backup.relativePath,
+                            appliedContents: backup.appliedContent,
+                            from: project.id
+                        )
                     }
                 }
             }
@@ -334,7 +364,11 @@ struct SharkyWorkspaceStore: Sendable {
                     guard let library = item.library else {
                         throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
                     }
-                    try library.deleteFile(item.backup.relativePath, from: project.id)
+                    try library.deleteReviewedFile(
+                        item.backup.relativePath,
+                        appliedContents: item.backup.appliedContent,
+                        from: project.id
+                    )
                 }
                 restored.append(item.backup)
             }
@@ -347,11 +381,14 @@ struct SharkyWorkspaceStore: Sendable {
                     }
                 case .create:
                     if let library = AppwrightProjectLibrary.locate(at: project.rootURL) {
-                        try? library.store.addFile(
-                            project.id,
-                            name: backup.relativePath,
-                            contents: backup.appliedContent
-                        )
+                        if let order = try? library.persistedFileOrder(for: project.id) {
+                            try? library.addReviewedFile(
+                                backup.relativePath,
+                                contents: backup.appliedContent,
+                                to: project.id,
+                                expectedFileOrder: order
+                            )
+                        }
                     }
                 }
             }
@@ -365,8 +402,20 @@ struct SharkyWorkspaceStore: Sendable {
     ) throws -> URL {
         try validateRelativePathSyntax(relativePath)
         let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
+        let entries = try FileManager.default.contentsOfDirectory(atPath: root.path)
+        let hasManifestEntry = entries.contains(ProjectStore.manifestName)
+        var library: AppwrightProjectLibrary?
+        if hasManifestEntry {
+            let manifestURL = root.appendingPathComponent(ProjectStore.manifestName)
+            let attributes = try FileManager.default.attributesOfItem(atPath: manifestURL.path)
+            guard (attributes[.type] as? FileAttributeType) == .typeRegular,
+                  let located = AppwrightProjectLibrary.locate(at: root) else {
+                throw SharkyWorkspaceError.fileNotInProjectManifest(relativePath)
+            }
+            library = located
+        }
 
-        if requiringManifestMember, let library = AppwrightProjectLibrary.locate(at: root) {
+        if requiringManifestMember, let library {
             let manifest = try persistedManifest(for: library)
             guard !relativePath.contains("/"),
                   manifest.fileOrder.contains(relativePath) else {
@@ -390,15 +439,27 @@ struct SharkyWorkspaceStore: Sendable {
         manifest: Project
     ) throws {
         let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
+        guard library.directory(for: manifest).standardizedFileURL.resolvingSymlinksInPath() == root else {
+            throw SharkyWorkspaceError.projectNotFound
+        }
         let onDisk = try FileManager.default.contentsOfDirectory(atPath: root.path)
             .filter { $0.hasSuffix(".swift") && !$0.hasPrefix(".") }
         let registered = Set(manifest.fileOrder)
         if let orphan = onDisk.first(where: { !registered.contains($0) }) {
             throw SharkyWorkspaceError.fileNotInProjectManifest(orphan)
         }
+        if let missing = manifest.fileOrder.first(where: { !onDisk.contains($0) }) {
+            throw SharkyWorkspaceError.projectChangedSincePlan(missing)
+        }
+        guard onDisk.count == manifest.fileOrder.count else {
+            throw SharkyWorkspaceError.projectChangedSincePlan(ProjectStore.manifestName)
+        }
     }
 
-    private func validatedNewAppwrightFile(_ relativePath: String) throws -> (URL, AppwrightProjectLibrary) {
+    private func validatedNewAppwrightFile(
+        _ relativePath: String,
+        expectedManifestFileOrder: [String]? = nil
+    ) throws -> (URL, AppwrightProjectLibrary) {
         try validateRelativePathSyntax(relativePath)
         guard !relativePath.contains("/") else {
             throw SharkyWorkspaceError.fileOutsideProject
@@ -409,16 +470,22 @@ struct SharkyWorkspaceStore: Sendable {
         }
         let manifest = try persistedManifest(for: library)
         try ensureNoUntrackedSwiftSources(in: library, manifest: manifest)
+        if let expectedManifestFileOrder, manifest.fileOrder != expectedManifestFileOrder {
+            throw SharkyWorkspaceError.projectChangedSincePlan(ProjectStore.manifestName)
+        }
+        try ProjectStore.validateFileName(
+            relativePath,
+            existing: manifest.fileOrder,
+            reserved: library.store.reservedFileNames
+        )
         guard case .app = try library.store.projectPath(relativePath) else {
             throw SharkyWorkspaceError.fileOutsideProject
         }
-        guard !manifest.fileOrder.contains(where: { $0.caseInsensitiveCompare(relativePath) == .orderedSame }) else {
+        let entries = try FileManager.default.contentsOfDirectory(atPath: root.path)
+        guard !entries.contains(where: { $0.caseInsensitiveCompare(relativePath) == .orderedSame }) else {
             throw SharkyWorkspaceError.projectFileAlreadyExists(relativePath)
         }
         let url = try validatedRelativeURL(relativePath, requiringManifestMember: false)
-        guard !FileManager.default.fileExists(atPath: url.path) else {
-            throw SharkyWorkspaceError.fileNotInProjectManifest(relativePath)
-        }
         return (url, library)
     }
 
@@ -435,6 +502,10 @@ struct SharkyWorkspaceStore: Sendable {
     private func persistedManifest(for library: AppwrightProjectLibrary) throws -> Project {
         let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
         let manifestURL = root.appendingPathComponent(ProjectStore.manifestName)
+        let attributes = try FileManager.default.attributesOfItem(atPath: manifestURL.path)
+        guard (attributes[.type] as? FileAttributeType) == .typeRegular else {
+            throw SharkyWorkspaceError.fileNotInProjectManifest(ProjectStore.manifestName)
+        }
         let data = try Data(contentsOf: manifestURL)
         let manifest = try JSONDecoder().decode(Project.self, from: data)
         guard manifest.id == project.id,

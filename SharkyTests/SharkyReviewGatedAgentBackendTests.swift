@@ -106,6 +106,7 @@ final class SharkyReviewGatedAgentBackendTests: XCTestCase {
 
         let proposal = try backend.makeProposal(toolName: "write_file", arguments: args)
         XCTAssertEqual(proposal.operation, .create)
+        XCTAssertEqual(proposal.expectedManifestFileOrder, project.fileOrder)
         XCTAssertEqual(proposal.originalContent, "")
         XCTAssertEqual(proposal.proposedContent, source)
         XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
@@ -123,6 +124,178 @@ final class SharkyReviewGatedAgentBackendTests: XCTestCase {
         XCTAssertFalse(listedProject.fileOrder.contains(name))
     }
 
+
+    func testNewSourceApprovalRejectsOrphanAddedAfterProposalWithoutAdoptingIt() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Sharky-Late-Orphan-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let library = AppwrightProjectLibrary(root: root.appendingPathComponent("Projects", isDirectory: true))
+        let project = try library.create(name: "Late Orphan Test", template: .blank)
+        let projectRoot = library.directory(for: project)
+        let store = SharkyWorkspaceStore(
+            project: SharkyProject(id: project.id, name: project.name, rootURL: projectRoot)
+        )
+        let backend = SharkyLlamaAgentBackend(
+            modelURL: root.appendingPathComponent("unused.gguf"),
+            modelID: "test-model",
+            workspaceStore: store
+        )
+        let target = projectRoot.appendingPathComponent("GeneratedView.swift")
+        var proposal = try backend.makeProposal(
+            toolName: "write_file",
+            arguments: .object([
+                "name": .string("GeneratedView.swift"),
+                "contents": .string("struct GeneratedView {}")
+            ])
+        )
+        proposal.approval = .approved
+
+        let orphan = projectRoot.appendingPathComponent("UntrackedAfterReview.swift")
+        let orphanContents = "struct UntrackedAfterReview {}"
+        try orphanContents.write(to: orphan, atomically: true, encoding: .utf8)
+
+        XCTAssertThrowsError(try store.applyApprovedChanges([proposal]))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
+        XCTAssertEqual(
+            try XCTUnwrap(library.store.list().projects.first(where: { $0.id == project.id })).fileOrder,
+            project.fileOrder
+        )
+        XCTAssertEqual(try String(contentsOf: orphan, encoding: .utf8), orphanContents)
+    }
+
+    func testNewSourceApprovalRejectsAChangedManifestSnapshot() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Sharky-Stale-Manifest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let library = AppwrightProjectLibrary(root: root.appendingPathComponent("Projects", isDirectory: true))
+        let project = try library.create(name: "Stale Manifest Test", template: .blank)
+        let projectRoot = library.directory(for: project)
+        let store = SharkyWorkspaceStore(
+            project: SharkyProject(id: project.id, name: project.name, rootURL: projectRoot)
+        )
+        let backend = SharkyLlamaAgentBackend(
+            modelURL: root.appendingPathComponent("unused.gguf"),
+            modelID: "test-model",
+            workspaceStore: store
+        )
+        var proposal = try backend.makeProposal(
+            toolName: "write_file",
+            arguments: .object([
+                "name": .string("GeneratedView.swift"),
+                "contents": .string("struct GeneratedView {}")
+            ])
+        )
+        proposal.approval = .approved
+
+        try library.addFile("AddedAfterReview.swift", to: project.id)
+
+        XCTAssertThrowsError(try store.applyApprovedChanges([proposal]))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: projectRoot.appendingPathComponent("GeneratedView.swift").path))
+        XCTAssertTrue(try XCTUnwrap(library.store.list().projects.first(where: { $0.id == project.id }))
+            .fileOrder.contains("AddedAfterReview.swift"))
+    }
+
+    func testMultipleNewSourceProposalsShareOneReviewedManifestSnapshot() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Sharky-Multiple-New-Sources-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let library = AppwrightProjectLibrary(root: root.appendingPathComponent("Projects", isDirectory: true))
+        let project = try library.create(name: "Multiple Source Test", template: .blank)
+        let projectRoot = library.directory(for: project.id)
+        let store = SharkyWorkspaceStore(
+            project: SharkyProject(id: project.id, name: project.name, rootURL: projectRoot)
+        )
+        let backend = SharkyLlamaAgentBackend(
+            modelURL: root.appendingPathComponent("unused.gguf"),
+            modelID: "test-model",
+            workspaceStore: store
+        )
+
+        var first = try backend.makeProposal(
+            toolName: "write_file",
+            arguments: .object([
+                "name": .string("FirstGenerated.swift"),
+                "contents": .string("struct FirstGenerated {}")
+            ])
+        )
+        var second = try backend.makeProposal(
+            toolName: "write_file",
+            arguments: .object([
+                "name": .string("SecondGenerated.swift"),
+                "contents": .string("struct SecondGenerated {}")
+            ])
+        )
+        XCTAssertEqual(first.expectedManifestFileOrder, project.fileOrder)
+        XCTAssertEqual(second.expectedManifestFileOrder, project.fileOrder)
+        first.approval = .approved
+        second.approval = .approved
+
+        let backups = try store.applyApprovedChanges([first, second])
+        XCTAssertEqual(try String(contentsOf: projectRoot.appendingPathComponent("FirstGenerated.swift"), encoding: .utf8),
+                       "struct FirstGenerated {}")
+        XCTAssertEqual(try String(contentsOf: projectRoot.appendingPathComponent("SecondGenerated.swift"), encoding: .utf8),
+                       "struct SecondGenerated {}")
+        let applied = try XCTUnwrap(library.store.list().projects.first(where: { $0.id == project.id }))
+        XCTAssertTrue(applied.fileOrder.contains("FirstGenerated.swift"))
+        XCTAssertTrue(applied.fileOrder.contains("SecondGenerated.swift"))
+
+        try store.rollback(backups)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: projectRoot.appendingPathComponent("FirstGenerated.swift").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: projectRoot.appendingPathComponent("SecondGenerated.swift").path))
+        let undone = try XCTUnwrap(library.store.list().projects.first(where: { $0.id == project.id }))
+        XCTAssertEqual(undone.fileOrder, project.fileOrder)
+    }
+
+    func testNewFilesRequireAManagedAppwrightProject() throws {
+        let (root, store) = try makeWorkspace()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let backend = SharkyLlamaAgentBackend(
+            modelURL: root.appendingPathComponent("unused.gguf"),
+            modelID: "test-model",
+            workspaceStore: store
+        )
+        let target = root.appendingPathComponent("GeneratedView.swift")
+        XCTAssertThrowsError(
+            try backend.makeProposal(
+                toolName: "write_file",
+                arguments: .object([
+                    "name": .string("GeneratedView.swift"),
+                    "contents": .string("struct GeneratedView {}")
+                ])
+            )
+        )
+        XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
+    }
+
+    func testMalformedManifestCannotFallBackToPlainFolderCreation() throws {
+        let (root, store) = try makeWorkspace()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let manifest = root.appendingPathComponent(ProjectStore.manifestName)
+        try "{ invalid".write(to: manifest, atomically: true, encoding: .utf8)
+
+        let backend = SharkyLlamaAgentBackend(
+            modelURL: root.appendingPathComponent("unused.gguf"),
+            modelID: "test-model",
+            workspaceStore: store
+        )
+        let target = root.appendingPathComponent("GeneratedView.swift")
+
+        XCTAssertThrowsError(
+            try backend.makeProposal(
+                toolName: "write_file",
+                arguments: .object([
+                    "name": .string("GeneratedView.swift"),
+                    "contents": .string("struct GeneratedView {}")
+                ])
+            )
+        )
+        XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
+    }
 
     func testRejectsExistingNonSwiftProjectFiles() throws {
         let (root, store) = try makeWorkspace()

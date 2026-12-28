@@ -49,6 +49,7 @@ struct SharkyFileChange: Identifiable, Codable, Hashable, Sendable {
     var originalContent: String
     var proposedContent: String
     var operation: SharkyFileChangeOperation
+    var expectedManifestFileOrder: [String]?
     var approval: SharkyAgentApproval
 
     init(
@@ -57,6 +58,7 @@ struct SharkyFileChange: Identifiable, Codable, Hashable, Sendable {
         originalContent: String,
         proposedContent: String,
         operation: SharkyFileChangeOperation = .replace,
+        expectedManifestFileOrder: [String]? = nil,
         approval: SharkyAgentApproval = .required
     ) {
         self.id = id
@@ -64,11 +66,12 @@ struct SharkyFileChange: Identifiable, Codable, Hashable, Sendable {
         self.originalContent = originalContent
         self.proposedContent = proposedContent
         self.operation = operation
+        self.expectedManifestFileOrder = expectedManifestFileOrder
         self.approval = approval
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, relativePath, originalContent, proposedContent, operation, approval
+        case id, relativePath, originalContent, proposedContent, operation, expectedManifestFileOrder, approval
     }
 
     init(from decoder: Decoder) throws {
@@ -79,6 +82,7 @@ struct SharkyFileChange: Identifiable, Codable, Hashable, Sendable {
             originalContent: try values.decode(String.self, forKey: .originalContent),
             proposedContent: try values.decode(String.self, forKey: .proposedContent),
             operation: try values.decodeIfPresent(SharkyFileChangeOperation.self, forKey: .operation) ?? .replace,
+            expectedManifestFileOrder: try values.decodeIfPresent([String].self, forKey: .expectedManifestFileOrder),
             approval: try values.decode(SharkyAgentApproval.self, forKey: .approval)
         )
     }

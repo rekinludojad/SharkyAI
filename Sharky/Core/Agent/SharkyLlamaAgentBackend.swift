@@ -155,6 +155,7 @@ struct SharkyLlamaAgentBackend: AgentBackend {
         let original: String
         let replacement: String
         let operation: SharkyFileChangeOperation
+        let expectedManifestFileOrder: [String]?
 
         switch call {
         case .writeFile(let name, let contents):
@@ -163,9 +164,11 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             if let existing = try workspaceStore.readProjectFileOrNil(relativePath: name) {
                 original = existing
                 operation = .replace
+                expectedManifestFileOrder = nil
             } else {
                 original = ""
                 operation = .create
+                expectedManifestFileOrder = try workspaceStore.newSourceManifestSnapshot(relativePath: name)
             }
             guard original.utf8.count <= Self.maxProposedFileBytes,
                   contents.utf8.count <= Self.maxProposedFileBytes else {
@@ -178,6 +181,7 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             fileName = name
             original = try workspaceStore.readProjectFile(relativePath: name)
             operation = .replace
+            expectedManifestFileOrder = nil
             guard original.utf8.count <= Self.maxProposedFileBytes else {
                 throw SharkyAgentProposalError.fileTooLarge(name)
             }
@@ -204,6 +208,7 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             originalContent: original,
             proposedContent: replacement,
             operation: operation,
+            expectedManifestFileOrder: expectedManifestFileOrder,
             approval: .required
         )
     }
