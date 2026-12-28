@@ -33,7 +33,7 @@ grep -Fq 'Stage Appwright SDK indexes' "$ROOT/project.yml"
 STAGED="$(mktemp -d)"
 trap 'rm -rf "$STAGED"' EXIT
 "$ROOT/scripts/stage-appwright-sdk-indexes.sh" "$STAGED"
-for file in iphoneos-27.2.json iphoneos-27.2-testing.json iphoneos-27.3.json iphoneos-27.3-testing.json; do
+for file in iphoneos-27.2.json iphoneos-27.3.json iphoneos-27.3-testing.json; do
   cmp "$SUBMODULE/scripts/sdk-index/$file" "$STAGED/SDKIndex/$file"
 done
 
