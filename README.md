@@ -2,7 +2,7 @@
 
 **An iPhone-first, local-AI app studio for building real iOS projects.**
 
-Sharky is being designed around an Appwright-style workflow: describe an app, let a coding agent understand a real Swift project, review proposed edits, build for iPhone, and retrieve an IPA after signing is configured.
+Sharky is evolving into a native iPhone app studio: describe an app, let a coding agent work in a real Swift project, review changes, compile on-device, run the result, and export an IPA using your own signing certificate. The on-device compiler and app runtime are being integrated from [Appwright](https://github.com/blackpaw-studio/appwright).
 
 ## Non-negotiable product rules
 
@@ -33,24 +33,30 @@ Sharky is being designed around an Appwright-style workflow: describe an app, le
 - [x] Per-file selection, stale-content checks, transactional apply, and undo backups.
 - [ ] GitHub repository sync with explicit commit/push approval.
 - [ ] Automated build-log diagnosis and repair loop.
-- [ ] User-configured signing and IPA export.
-- [ ] Validation on a physical iPhone.
+- [ ] Integrate Appwright's on-device Swift compiler and SDK installation flow.
+- [ ] Integrate Appwright's guest app runtime, build/run loop, and IPA exporter.
+- [ ] Import and validate a user-owned signing certificate (.p12) on device.
+- [ ] Validate the complete workflow on a physical iPhone.
 
 ## Architecture
 
-1. **Core app:** SwiftUI interface, workspace, editor, project history, agent approvals, and GitHub sync.
-2. **Local AI:** llama.cpp via llama.swift, with optional Apple Foundation Models. Model downloads are separate from the IPA.
-3. **Build engine:** GitHub Actions macOS runners compile an unsigned iPhone app. Signing and IPA export are a separate step.
+1. **Sharky experience:** original Sharky branding, interface, project workspace, approvals, and coding workflow.
+2. **On-device build engine:** Appwright's Swift compiler, Apple SDK setup, guest runtime, build/run loop, and IPA export, adapted and integrated under AGPL-3.0-only.
+3. **AI:** local GGUF inference and optional Apple Foundation Models, with a path to connect the coding agent to the full project/build-fix loop.
+4. **Signing:** import the user's own `.p12` certificate on the iPhone. Certificates and passwords must never be committed to the repository.
+
+The GitHub Actions build remains a development fallback until the on-device engine is integrated and validated.
 
 ## Local AI documentation
 
 See [docs/LOCAL_AI.md](docs/LOCAL_AI.md) for runtime details, model licensing, storage, and privacy behavior.
 
-## QuietGPT inspiration and attribution
+## Credits and open-source components
 
-The visual and interaction reference is [pdsdm/QuietGPT](https://github.com/pdsdm/QuietGPT), distributed under the MIT License. Sharky is an independent product with its own name, icon, bundle identifier, and branding. It selectively recreates useful design patterns rather than importing the entire upstream app and its model/runtime dependencies.
+- **QuietGPT** by Pepe: [pdsdm/QuietGPT](https://github.com/pdsdm/QuietGPT), MIT License for source code. QuietGPT's visual language and selected interaction patterns informed Sharky's interface. QuietGPT's name, icon, screenshots, and other excluded brand assets are not used. The original MIT notice is preserved in `licenses/QuietGPT-MIT.txt`.
+- **Appwright** by Blackpaw Studio: [blackpaw-studio/appwright](https://github.com/blackpaw-studio/appwright), AGPL-3.0-only. Its on-device Swift compiler, SDK setup, runtime, build/run workflow, and IPA export are the basis of Sharky's native build-engine integration. See `NOTICE` and `THIRD_PARTY_NOTICES.md` for upstream and bundled dependency credits.
 
-When upstream source is incorporated, its MIT license and all applicable third-party notices must be retained. Fonts, model weights, model data, and other bundled materials may have separate licenses.
+Sharky is an independent product with its own name, icon, bundle identifier, and branding. It is not endorsed by either upstream project. The combined SharkyAI work is distributed under AGPL-3.0-only in accordance with Appwright's license and upstream notice. Third-party components, fonts, model weights, and model data retain their own licenses.
 
 ## Build and signing
 
