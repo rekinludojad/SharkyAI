@@ -58,6 +58,16 @@ targets:
       - path: Vendor/Appwright/host/Sources/Runtime/LCRuntimeHost.m
       - path: Vendor/Appwright/host/Sources/Runtime/LCRuntimeHost.h
       - path: Vendor/Appwright/host/Sources/Runtime/LCRuntime-Bridging.h
+      - path: Vendor/Appwright/host/Sources/Runtime/LCRuntimeHost.h
+      - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Models/LCAppInfo.h
+      - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Models/LCAppInfo.m
+      - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Utilities/LCUtils.h
+      - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Utilities/LCUtils.m
+      - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h
+      - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m
+      - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/UIKitHooks.m
+      - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/UIKitPrivate+MultitaskSupport.h
+      - path: Vendor/Appwright/vendor/LiveContainer/Shim
       - path: Vendor/Appwright/host/Sources/Runtime/GuestLaunchLog.swift
       - path: Vendor/Appwright/host/Sources/Runtime/GuestNotifyWatch.swift
     dependencies:
@@ -164,15 +174,6 @@ targets:
         headerVisibility: project
       - path: Vendor/Appwright/host/GuestNotify
         headerVisibility: project
-      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Models/LCAppInfo.h
-      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Models/LCAppInfo.m
-      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Utilities/LCUtils.h
-      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Utilities/LCUtils.m
-      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h
-      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m
-      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/UIKitHooks.m
-      - Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/MultitaskSupport/UIKitPrivate+MultitaskSupport.h
-      - Vendor/Appwright/vendor/LiveContainer/Shim
     dependencies:
       - sdk: Security.framework
     settings:
