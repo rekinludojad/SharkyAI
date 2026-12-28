@@ -86,6 +86,8 @@ struct SharkyRootView: View {
 
                 promptCard
 
+                engineFoundation
+
                 HStack {
                     Text("YOUR WORKSPACE")
                     Spacer()
@@ -103,7 +105,7 @@ struct SharkyRootView: View {
                     separator
                     featureRow(icon: "wand.and.stars", title: "Coding agent", detail: "Local proposals with manual approval", status: modelStore.selectedModel == nil ? "PLANNED" : "READY")
                     separator
-                    featureRow(icon: "hammer", title: "iOS build pipeline", detail: "Build and export an installable IPA", status: "PLANNED")
+                    featureRow(icon: "hammer", title: "iOS build pipeline", detail: "Appwright core connected • compiler/runtime pending", status: "CORE LINKED")
                     separator
                     featureRow(icon: "arrow.triangle.branch", title: "GitHub sync", detail: "Keep projects and source in sync", status: "PLANNED")
                 }
@@ -121,6 +123,58 @@ struct SharkyRootView: View {
             }
             .padding(.horizontal, 20)
         }
+    }
+
+
+    private var engineFoundation: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(spacing: 10) {
+                Image(systemName: "hammer.circle.fill")
+                    .font(.system(size: 23, weight: .medium))
+                    .foregroundStyle(SharkyTheme.mint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("APPWRIGHT BUILD CORE")
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .tracking(1)
+                        .foregroundStyle(SharkyTheme.primary)
+                    Text("EditRunKit linked to the Sharky app target")
+                        .font(.system(size: 11))
+                        .foregroundStyle(SharkyTheme.secondary)
+                }
+                Spacer()
+                Text("CONNECTED")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .tracking(0.5)
+                    .foregroundStyle(SharkyTheme.mint)
+            }
+
+            Rectangle().fill(SharkyTheme.line).frame(height: 1)
+
+            VStack(alignment: .leading, spacing: 7) {
+                Text("SDK VERSIONS IN UPSTREAM CATALOG")
+                    .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                    .tracking(0.8)
+                    .foregroundStyle(SharkyTheme.secondary)
+                HStack(spacing: 7) {
+                    ForEach(AppwrightEngineCatalog.supportedIOSSDKVersions, id: \.self) { version in
+                        Text("iOS \(version)")
+                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .foregroundStyle(SharkyTheme.primary)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 6)
+                            .background(SharkyTheme.elevated, in: Capsule())
+                    }
+                }
+            }
+
+            Text("Compiler, SDK installer and app runtime are still being wired in. No build or IPA export is enabled yet.")
+                .font(.system(size: 10))
+                .lineSpacing(3)
+                .foregroundStyle(SharkyTheme.secondary)
+        }
+        .padding(15)
+        .background(SharkyTheme.surface, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).stroke(SharkyTheme.line, lineWidth: 1))
     }
 
     private var promptCard: some View {
@@ -193,7 +247,7 @@ struct SharkyRootView: View {
             Text(status)
                 .font(.system(size: 8, weight: .semibold, design: .monospaced))
                 .tracking(0.4)
-                .foregroundStyle(status == "IN PROGRESS" || status == "READY" ? SharkyTheme.mint : SharkyTheme.secondary)
+                .foregroundStyle(status == "IN PROGRESS" || status == "READY" || status == "CORE LINKED" ? SharkyTheme.mint : SharkyTheme.secondary)
         }
         .padding(.vertical, 13)
     }

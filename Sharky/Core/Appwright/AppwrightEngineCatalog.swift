@@ -1,0 +1,22 @@
+import EditRunKit
+import Foundation
+
+/// Narrow Sharky-facing adapter over Appwright's reusable build-core APIs.
+/// The actual compiler and guest runtime are integrated in later stages.
+enum AppwrightEngineCatalog {
+    static var supportedIOSSDKVersions: [String] {
+        SDKCatalog.iphoneos.map(\.sdkVersion)
+    }
+
+    static var supportedSigningStores: [String] {
+        SigningStore.allCases.map(\.displayName)
+    }
+
+    static func testsBundleIdentifier(for appBundleIdentifier: String) -> String {
+        BuildMode.testsBundleID(for: appBundleIdentifier)
+    }
+
+    static func previewBundleIdentifier(for appBundleIdentifier: String) -> String {
+        BuildMode.previewBundleID(for: appBundleIdentifier)
+    }
+}

@@ -27,7 +27,7 @@ jobs:
       - name: Select Xcode with Foundation Models support
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '26.6'
+          xcode-version: '27.2'
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
