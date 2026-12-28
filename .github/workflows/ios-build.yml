@@ -1,4 +1,4 @@
-name: iOS Build
+name: iOS Build and Appwright Core Tests
 
 on:
   push:
@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Select Xcode with Foundation Models support
         uses: maxim-lobanov/setup-xcode@v1
         with:
@@ -43,13 +45,6 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
-      - name: Package unsigned IPA for external signing
-        run: |
-          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Sharky.app"
-          PACKAGE_ROOT="$RUNNER_TEMP/unsigned-ipa"
-          mkdir -p "$PACKAGE_ROOT/Payload"
-          ditto "$APP_PATH" "$PACKAGE_ROOT/Payload/Sharky.app"
-          (cd "$PACKAGE_ROOT" && /usr/bin/zip -qr "$RUNNER_TEMP/Sharky-Unsigned.ipa" Payload)
       - name: Upload unsigned iPhone app
         uses: actions/upload-artifact@v4
         with:
@@ -57,10 +52,20 @@ jobs:
           path: ${{ runner.temp }}/DerivedData/Build/Products/Release-iphoneos/Sharky.app
           if-no-files-found: error
           retention-days: 7
-      - name: Upload unsigned IPA for external signing
-        uses: actions/upload-artifact@v4
+
+  appwright-core-tests:
+    name: Test Appwright editing and build core
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Checkout pinned Appwright source
+        uses: actions/checkout@v4
         with:
-          name: Sharky-iOS-Unsigned-IPA
-          path: ${{ runner.temp }}/Sharky-Unsigned.ipa
-          if-no-files-found: error
-          retention-days: 7
+          submodules: recursive
+      - name: Select Appwright toolchain Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '27.2'
+      - name: Run EditRunKit tests
+        working-directory: Vendor/Appwright/host/EditRunKit
+        run: swift test
