@@ -47,6 +47,14 @@ targets:
       - path: Vendor/Appwright/vendor/LiveContainer/LICENSES
         type: folder
         buildPhase: resources
+      - path: Vendor/Appwright/host/Sources/Runner.swift
+      - path: Vendor/Appwright/host/Sources/BuildService.swift
+      - path: Vendor/Appwright/host/Sources/BuildPackages.swift
+      - path: Vendor/Appwright/host/Sources/BuildPhaseTimer.swift
+      - path: Vendor/Appwright/host/Sources/GuestPackager.swift
+      - path: Vendor/Appwright/host/Sources/Memory.swift
+      - path: Vendor/Appwright/host/Sources/SpawnProbe.swift
+      - path: Vendor/Appwright/host/Sources/ToolchainLock.swift
     dependencies:
       - package: LlamaSwiftPackage
         product: LlamaSwift
@@ -56,14 +64,22 @@ targets:
         product: AgentKit
       - package: AgentKit
         product: AgentKitUI
+      - framework: Vendor/Appwright/work/dist/ToolchainKit.xcframework
+        embed: false
     settings:
       base:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-    preBuildScripts:
-      - name: Stage Appwright SDK indexes
-        script: |
-          "${SRCROOT}/scripts/stage-appwright-sdk-indexes.sh" "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
+        OTHER_LDFLAGS: ["-lc++"]
+        CLANG_CXX_LANGUAGE_STANDARD: gnu++20
+    entitlements:
+      path: Sharky/Sharky.entitlements
+      properties:
+        com.apple.developer.kernel.increased-memory-limit: true
+    postCompileScripts:
+      - name: Bundle Appwright compiler resources
+        shell: /bin/bash
+        script: exec "${SRCROOT}/Vendor/Appwright/scripts/bundle-resources.sh"
         basedOnDependencyAnalysis: false
 
   SharkyTests:
