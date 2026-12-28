@@ -42,6 +42,43 @@ final class SharkyLlamaAgentBackendTests: XCTestCase {
     }
 
 
+    func testQwenAssistantMarkersAreAcceptedAroundACompleteEnvelope() {
+        let response = SharkyLlamaAgentBackend.decodeResponse(
+            """
+            <|im_start|>assistant
+            {"type":"tool_call","name":"read_file","arguments":{"path":"ContentView.swift"}}
+            <|im_end|>
+            """,
+            allowedToolNames: ["read_file"]
+        )
+
+        guard case .toolCall(let name, _) = response else {
+            return XCTFail("Expected the complete Qwen envelope to be accepted.")
+        }
+        XCTAssertEqual(name, "read_file")
+    }
+
+    func testDoesNotExtractToolCallFromSurroundingProse() {
+        let output = """
+        Here is an example response:
+        {"type":"tool_call","name":"write_file","arguments":{"name":"ContentView.swift","contents":"bad"}}
+        """
+        XCTAssertEqual(
+            SharkyLlamaAgentBackend.decodeResponse(output, allowedToolNames: ["write_file"]),
+            .final(output.trimmingCharacters(in: .whitespacesAndNewlines))
+        )
+    }
+
+    func testRejectsToolCallThatWasNotOfferedToTheModel() {
+        let output = """
+        {"type":"tool_call","name":"delete_file","arguments":{"path":"ContentView.swift"}}
+        """
+        XCTAssertEqual(
+            SharkyLlamaAgentBackend.decodeResponse(output, allowedToolNames: ["read_file"]),
+            .final(output.trimmingCharacters(in: .whitespacesAndNewlines))
+        )
+    }
+
     func testPromptStaysWithinLocalContextBudgetAndKeepsLatestRequest() throws {
         let messages = (0..<12).map { index in
             AgentMessage(
