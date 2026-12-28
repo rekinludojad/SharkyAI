@@ -272,7 +272,7 @@ final class SharkyGuestRunCoordinator {
             let spec = SharkyGuestLaunchSpec(guest: guest, runID: UUID().uuidString.lowercased())
             controller = services.runtime.launch(spec) { [weak self] event in
                 switch event {
-                case .started:
+                case .started(_):
                     self?.status = "App process started."
                 case .firstScene:
                     self?.status = "App is running."
