@@ -182,7 +182,7 @@ final class ProjectWorkspace {
     }
 
     func contextFiles(for project: ProjectReference, query: String = "", limit: Int = 8, characterBudget: Int = 24_000) -> [ProjectSourceFile] {
-        let allowed: Set<String> = ["swift", "yml", "yaml", "json", "plist", "xcconfig", "md", "py", "sh", "metal"]
+        let allowed: Set<String> = ["swift", "yml", "yaml", "json", "plist", "xcconfig", "md", "py", "sh", "metal", "pbxproj", "xcscheme"]
         let tokens = query.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).filter { $0.count > 2 }
         func priority(_ file: ProjectFile) -> Int {
             let path = file.relativePath.lowercased()
