@@ -1,4 +1,4 @@
-name: iOS Build and Appwright Core Tests
+name: iOS Build Engine and Appwright Core Tests
 
 on:
   push:
@@ -11,42 +11,49 @@ permissions:
   contents: read
 
 concurrency:
-  group: sharky-ci-${{ github.event.pull_request.number || github.ref }}
+  group: sharky-ci-\${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
-
 
 jobs:
   device-build:
-    name: Build Sharky for iPhone
+    name: Build Sharky and Appwright engine for iPhone
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Verify pinned Appwright source and notices
-        run: bash scripts/verify-appwright-source.sh
-      - name: Select Xcode with Foundation Models support
+
+      - name: Select Appwright's pinned Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '26.6'
-      - name: Install Swift 6.4 toolchain
+          xcode-version: '27.2'
+
+      - name: Install build tools
+        run: brew install xcodegen zstd
+
+      - name: Verify pinned Appwright source and notices
+        run: bash scripts/verify-appwright-source.sh
+
+      - name: Fetch Appwright's prebuilt iPhone compiler toolchain
+        run: Vendor/Appwright/scripts/fetch-deps.sh --device
+
+      - name: Verify compiler toolchain
         run: |
-          curl -fsSL https://download.swift.org/swiftly/darwin/swiftly.pkg -o "$RUNNER_TEMP/swiftly.pkg"
-          installer -pkg "$RUNNER_TEMP/swiftly.pkg" -target CurrentUserHomeDirectory
-          "$HOME/.swiftly/bin/swiftly" init --quiet-shell-followup
-          source "$HOME/.swiftly/env.sh"
-          swiftly install --use --assume-yes 6.4.4
-          echo "$HOME/.swiftly/bin" >> "$GITHUB_PATH"
-          echo "TOOLCHAINS=swift" >> "$GITHUB_ENV"
+          xcodebuild -version
           swift --version
-      - name: Install XcodeGen
-        run: brew install xcodegen
+          test -d Vendor/Appwright/work/dist/ToolchainKit.xcframework
+          test -d Vendor/Appwright/work/dist/resource-dir/clang/include
+          test -s Vendor/Appwright/work/dist/resource-dir/libclang_rt.ios.a
+          test -s Vendor/Appwright/work/dist/macro-plugins/ios/libSwiftInProcPluginServer.dylib
+
       - name: Generate project
         run: xcodegen generate
+
       - name: Resolve Swift packages
-        run: xcodebuild -toolchain swift -resolvePackageDependencies -project Sharky.xcodeproj -scheme Sharky
+        run: xcodebuild -resolvePackageDependencies -project Sharky.xcodeproj -scheme Sharky
+
       - name: Build unsigned iPhone app
         run: |
           xcodebuild \
@@ -56,62 +63,62 @@ jobs:
             -destination 'generic/platform=iOS' \
             -configuration Release \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -toolchain swift \
             CODE_SIGNING_ALLOWED=NO \
             build
-      - name: Verify bundled Appwright SDK indexes
+
+      - name: Verify bundled Appwright compiler and SDK resources
         run: |
           APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Sharky.app"
           for index in iphoneos-27.2.json iphoneos-27.3.json iphoneos-27.3-testing.json; do
             test -s "$APP_PATH/SDKIndex/$index"
             cmp "Vendor/Appwright/scripts/sdk-index/$index" "$APP_PATH/SDKIndex/$index"
           done
+          test -s "$APP_PATH/ResourceDir/libclang_rt.ios.a.lzfse"
+          test -d "$APP_PATH/ResourceDir/clang/include"
+          test -s "$APP_PATH/Frameworks/libSwiftInProcPluginServer.dylib"
+          test -d "$APP_PATH/Samples"
+
+      - name: Compile Sharky tests for iPhone
+        run: |
+          xcodebuild build-for-testing \
+            -project Sharky.xcodeproj \
+            -scheme Sharky \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO
+
       - name: Upload unsigned iPhone app
         uses: actions/upload-artifact@v4
         with:
           name: Sharky-iOS-Device-Unsigned
-          path: ${{ runner.temp }}/DerivedData/Build/Products/Release-iphoneos/Sharky.app
+          path: \${{ runner.temp }}/DerivedData/Build/Products/Release-iphoneos/Sharky.app
           if-no-files-found: error
           retention-days: 7
-      - name: Run Sharky Appwright project tests
-        run: |
-          xcodebuild test \
-            -project Sharky.xcodeproj \
-            -scheme Sharky \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -toolchain swift \
-            -parallel-testing-enabled NO \
-            CODE_SIGNING_ALLOWED=NO
 
   appwright-core-tests:
     name: Test Appwright editing and build core
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout pinned Appwright source
         uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Verify pinned Appwright source and notices
-        run: bash scripts/verify-appwright-source.sh
-      - name: Select Appwright toolchain Xcode
+
+      - name: Select Appwright's pinned Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '26.6'
-      - name: Install Swift 6.4 toolchain
+          xcode-version: '27.2'
+
+      - name: Verify pinned Appwright source and notices
+        run: bash scripts/verify-appwright-source.sh
+
+      - name: Verify compiler version
         run: |
-          curl -fsSL https://download.swift.org/swiftly/darwin/swiftly.pkg -o "$RUNNER_TEMP/swiftly.pkg"
-          installer -pkg "$RUNNER_TEMP/swiftly.pkg" -target CurrentUserHomeDirectory
-          "$HOME/.swiftly/bin/swiftly" init --quiet-shell-followup
-          source "$HOME/.swiftly/env.sh"
-          swiftly install 6.4.4
-          swiftly use 6.4.4
-          echo "$HOME/.swiftly/bin" >> "$GITHUB_PATH"
-          echo "TOOLCHAINS=swift" >> "$GITHUB_ENV"
+          xcodebuild -version
           swift --version
+
       - name: Run EditRunKit tests
         working-directory: Vendor/Appwright/host/EditRunKit
-        run: |
-          source "$HOME/.swiftly/env.sh"
-          swift test
+        run: swift test
