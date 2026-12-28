@@ -87,16 +87,16 @@ struct DeepChartsTests {
     }
 
     @Test func comparesCountries() throws {
-        let plan = try #require(plan("Compare unemployment in Spain, Italy and France"))
+        let chartPlan = try #require(plan("Compare unemployment in Spain, Italy and France"))
         let years = Dictionary(uniqueKeysWithValues: (2010...2025).map { ($0, Double($0 - 2000)) })
-        let line = try chart(WorldBank.chart(plan.indicators[0], plan: plan, values: ["ES": years, "IT": years.filter { $0.key < 2025 }, "FR": years], language: "en", now: Self.now))
+        let line = try chart(WorldBank.chart(chartPlan.indicators[0], plan: chartPlan, values: ["ES": years, "IT": years.filter { $0.key < 2025 }, "FR": years], language: "en", now: Self.now))
         #expect(line.type == .line)
         #expect(line.labels.last == "2024")
         #expect(line.series.map(\.name) == ["Spain", "Italy", "France"])
-        let bar = try chart(WorldBank.chart(plan.indicators[0], plan: plan, values: ["ES": [2024: 11.4], "IT": [2024: 6.5], "FR": [2024: 7.4]], language: "en", now: Self.now))
+        let bar = try chart(WorldBank.chart(chartPlan.indicators[0], plan: chartPlan, values: ["ES": [2024: 11.4], "IT": [2024: 6.5], "FR": [2024: 7.4]], language: "en", now: Self.now))
         #expect(bar.type == .bar)
         #expect(bar.labels == ["Spain", "France", "Italy"])
-        #expect(WorldBank.chart(plan.indicators[0], plan: plan, values: ["ES": years, "IT": years], language: "en", now: Self.now) == nil)
+        #expect(WorldBank.chart(chartPlan.indicators[0], plan: chartPlan, values: ["ES": years, "IT": years], language: "en", now: Self.now) == nil)
     }
 
     @Test func givesNothingWhenTheServiceFails() async {
