@@ -71,7 +71,7 @@ struct SharkyAgentProposalReviewView: View {
                         .buttonStyle(SharkyPressStyle())
                         .disabled(isGenerating || modelStore.selectedModel == nil || request.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
-                        Text("Uses the selected GGUF model locally. Context is limited to 8 text files / 16 KB; the agent may propose up to 5 edits to existing files.")
+                        Text("Uses the selected GGUF model locally. Sharky scans the project and ranks relevant source files for the model. There is no fixed file-count limit; the proposal is bounded by the selected model context and device memory.")
                             .font(.system(size: 10))
                             .foregroundStyle(SharkyTheme.secondary)
                     }
@@ -309,7 +309,7 @@ struct SharkyAgentProposalReviewView: View {
 
         do {
             let store = try workspaceStore()
-            let context = try store.projectContext(maxFiles: 8, maxTotalBytes: 16_000)
+            let context = try store.projectContext(matching: instruction, maxTotalBytes: 32_000)
             let generated = try await SharkyMultiFileCodingAgent().propose(
                 request: instruction,
                 context: context,
