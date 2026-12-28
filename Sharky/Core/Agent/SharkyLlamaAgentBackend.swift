@@ -16,8 +16,6 @@ struct SharkyLlamaAgentBackend: AgentBackend {
     let workspaceStore: SharkyWorkspaceStore?
     let proposalHandler: (@Sendable (SharkyMultiFilePlan) -> Void)?
 
-    static let maxProposedFileBytes = 40_000
-
     init(
         modelURL: URL,
         modelID: String,
@@ -30,11 +28,10 @@ struct SharkyLlamaAgentBackend: AgentBackend {
         self.proposalHandler = proposalHandler
     }
 
-    /// A byte ceiling keeps the prompt comfortably below the local model's 4K-token context.
-    /// The exact tokenizer count is still checked by SharkyLlamaEngine before inference.
-    static let maxPromptUTF8Bytes = 9_000
-    private static let maxSystemUTF8Bytes = 3_200
-    private static let maxHistoryMessages = 8
+    /// A generous pre-tokenization budget for recent chat history. The GGUF tokenizer and
+    /// model/device context profile remain the authoritative limits at inference time.
+    static let maxPromptUTF8Bytes = 48_000
+    private static let maxSystemUTF8Bytes = 12_000
 
     func turn(
         system: String,
@@ -70,7 +67,7 @@ struct SharkyLlamaAgentBackend: AgentBackend {
         let output = try await SharkyLlamaEngine().generate(
             prompt: prompt,
             modelURL: modelURL,
-            maximumTokens: 1_000
+            maximumTokens: 4_096
         )
         let response = Self.decodeResponse(output, allowedToolNames: Set(tools.map(\.name)))
 
@@ -170,10 +167,6 @@ struct SharkyLlamaAgentBackend: AgentBackend {
                 operation = .create
                 expectedManifestFileOrder = try workspaceStore.newSourceManifestSnapshot(relativePath: name)
             }
-            guard original.utf8.count <= Self.maxProposedFileBytes,
-                  contents.utf8.count <= Self.maxProposedFileBytes else {
-                throw SharkyAgentProposalError.fileTooLarge(name)
-            }
             replacement = contents
 
         case .editFile(let name, let edits):
@@ -182,9 +175,6 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             original = try workspaceStore.readProjectFile(relativePath: name)
             operation = .replace
             expectedManifestFileOrder = nil
-            guard original.utf8.count <= Self.maxProposedFileBytes else {
-                throw SharkyAgentProposalError.fileTooLarge(name)
-            }
             switch FileEdits.apply(edits, to: original) {
             case .success(let updated):
                 replacement = updated
@@ -196,9 +186,6 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             throw SharkyAgentProposalError.unsupportedTool(toolName)
         }
 
-        guard replacement.utf8.count <= Self.maxProposedFileBytes else {
-            throw SharkyAgentProposalError.fileTooLarge(fileName)
-        }
         guard original != replacement else {
             throw SharkyAgentProposalError.noChanges
         }
@@ -265,13 +252,36 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             : "SYSTEM:\n\(completeSystem)\n\nCONVERSATION:\n"
         let ending = isQwen ? "<|im_start|>assistant\n" : "\nASSISTANT:\n"
 
-        let history = messages.suffix(Self.maxHistoryMessages).map { message in
+        let historyBudget = max(0, Self.maxPromptUTF8Bytes - prefix.utf8.count - ending.utf8.count)
+        var recentHistory: [String] = []
+        var consumedHistoryBytes = 0
+
+        // Keep as many complete recent messages as fit. The number of retained turns scales
+        // with their actual size instead of a fixed eight-message cutoff.
+        for message in messages.reversed() {
             let role = message.role == .assistant ? "assistant" : "user"
             let content = message.content.map(Self.render).joined(separator: "\n")
-            return Self.message(role: role, content: content, modelID: modelID)
-        }.joined(separator: "\n")
-        let historyBudget = max(0, Self.maxPromptUTF8Bytes - prefix.utf8.count - ending.utf8.count)
-        let boundedHistory = Self.suffix(history, maxUTF8Bytes: historyBudget)
+            let rendered = Self.message(role: role, content: content, modelID: modelID)
+            let separatorBytes = recentHistory.isEmpty ? 0 : 1
+            let requiredBytes = rendered.utf8.count + separatorBytes
+
+            guard requiredBytes <= historyBudget - consumedHistoryBytes else {
+                if recentHistory.isEmpty, historyBudget > 0 {
+                    let marker = Self.message(role: role, content: "", modelID: modelID)
+                    let contentBudget = max(0, historyBudget - marker.utf8.count)
+                    let partialContent = Self.suffix(content, maxUTF8Bytes: contentBudget)
+                    if !partialContent.isEmpty {
+                        recentHistory.append(Self.message(role: role, content: partialContent, modelID: modelID))
+                    }
+                }
+                break
+            }
+
+            recentHistory.append(rendered)
+            consumedHistoryBytes += requiredBytes
+        }
+
+        let boundedHistory = recentHistory.reversed().joined(separator: "\n")
         return prefix + boundedHistory + ending
     }
 
@@ -367,7 +377,6 @@ enum SharkyAgentProposalError: LocalizedError {
     case notSwiftSource(String)
     case invalidToolInput(String)
     case unsupportedTool(String)
-    case fileTooLarge(String)
     case editRejected(String)
     case noChanges
 
@@ -383,8 +392,6 @@ enum SharkyAgentProposalError: LocalizedError {
             message
         case .unsupportedTool(let name):
             "The \(name) request cannot be converted into a reviewable source-file edit."
-        case .fileTooLarge(let name):
-            "\(name) is larger than Sharky's 40 KB proposal limit."
         case .editRejected(let message):
             message
         case .noChanges:
