@@ -38,6 +38,7 @@ nonisolated enum TextLanguage {
         case .polish: codes.append("pl")
         case .automatic: break
         }
+        codes += Bundle.main.preferredLocalizations.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
         codes += Locale.preferredLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
         codes += ["en", "es"]
         var seen = Set<String>()
