@@ -21,18 +21,30 @@ Appwright is a complete on-device iOS development environment, not just an IPA e
 
 ## Integration strategy
 
-SharkyAI keeps its own brand, visual system and product direction. The intended architecture is to adopt Appwright's proven project/build/runtime foundation while bringing the SharkyAI workspace and local-AI coding experience into that host.
+SharkyAI keeps its own brand, visual system and product direction. Appwright is being adopted as the project model, agent UI and eventual build/runtime foundation, while Sharky owns the local inference adapter and iPhone-facing experience.
 
-The first integration step pins the full upstream source as a submodule and adds a CI test lane for the reusable `EditRunKit` package. This is source integration and a test foundation, not yet a claim that the Appwright guest runtime or compiler is wired into the SharkyAI app.
+### Integrated in the current branch
 
-The next engineering stages are:
+- Appwright is pinned as a reviewed Git submodule; `EditRunKit`, `AgentKit` and `AgentKitUI` are linked to the Sharky app target.
+- Managed SwiftUI projects use Appwright's `ProjectStore` and starter templates.
+- The workspace can open the Appwright chat UI for a managed project.
+- `SharkyLlamaAgentBackend` adapts local GGUF inference to AgentKit's backend protocol. It does not call a hosted model API or require an API key.
+- The chat host is retained for the view-model lifetime, and chat deltas are forwarded into the AgentKit UI.
+- The current chat policy is intentionally read-only: `list_files`, `read_file` and `grep_files` only. Writes, deletes, package changes, network access, build, test and run tools are not offered.
+- The builder returns an explicit unavailable result. It never reports a successful build until a real compiler adapter exists.
+- AgentKit chat history, checkpoints and Undo are presented through the upstream chat UI. This does not imply that the current restricted tool policy can modify project files.
 
-- Map SharkyAI's local coding agent and review/undo workflow to Appwright's `AgentChat`, checkpoints and project editing interfaces.
-- Bring up Appwright's host runtime and guest-launch extension with all required native dependencies.
-- Replace the Appwright-facing UI with SharkyAI's own shell while preserving the functional project editor, build pipeline and runtime.
-- Add the on-device SDK/toolchain setup and certificate-import screens to SharkyAI.
-- Validate a complete create → edit → build → launch loop on a physical iPhone.
+### Remaining engineering stages
 
+1. **Agent editing:** implement a reviewed write/edit workflow and connect it to Sharky's existing proposal and approval model. Do not enable direct destructive tools as a shortcut.
+2. **Host runtime:** integrate Appwright's host services and LiveContainer guest-launch extension with all required native dependencies.
+3. **Toolchain:** add the on-device SDK/toolchain installation flow and connect the real compiler/build adapter.
+4. **Build/repair loop:** route build diagnostics into a bounded repair cycle with explicit user review and safe rollback.
+5. **Signing/export:** add certificate import and validation, then IPA export using the user's own signing material.
+6. **Device validation:** test create → edit → build → launch → export on a physical iPhone before calling the workflow complete.
+
+The current state is a source-level integration milestone, not a finished on-device IDE. Keep the agent's capabilities narrow until each host handler is implemented and tested.
+ 
 ## Toolchain and build constraints
 
 Upstream currently documents Xcode 27.2, XcodeGen, prebuilt compiler assets, Apple SDK components copied from the local Xcode installation, and additional LiveContainer dependencies. Its source build guide describes roughly 60 GB of free disk for rebuilding the compiler toolchain. A GitHub Actions runner can test the Swift package, but that alone does not prove that the full on-device compiler/runtime works.
