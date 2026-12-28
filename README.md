@@ -36,6 +36,7 @@ Sharky is evolving into a native iPhone app studio: describe an app, let a codin
 - [x] Pin Appwright source and link the reusable `EditRunKit` package into the Sharky app target.
 - [x] Add Appwright's `AgentKit` project model to the Sharky app target.
 - [x] Create and reopen native SwiftUI projects with Appwright's `ProjectStore` and starter templates.
+- [x] Add, rename, and delete Swift source files through Appwright's `ProjectStore` with manifest updates.
 - [x] Expose Appwright's device SDK catalog through a Sharky-facing adapter.
 - [x] Keep Appwright manifests, build state and agent checkpoints out of Sharky's source editor and local-model context.
 - [ ] Integrate Appwright's on-device Swift compiler and SDK installation flow.
@@ -50,7 +51,7 @@ Sharky is evolving into a native iPhone app studio: describe an app, let a codin
 3. **AI:** local GGUF inference and optional Apple Foundation Models, with a path to connect the coding agent to the full project/build-fix loop.
 4. **Signing:** import the user's own `.p12` certificate on the iPhone. Certificates and passwords must never be committed to the repository.
 
-The GitHub Actions build remains a development fallback until the on-device engine is integrated and validated. The Sharky app target links Appwright's `EditRunKit` and `AgentKit` packages. Sharky can create and persist native projects using Appwright's `ProjectStore` and templates. The compiler pipeline, ToolchainKit, LiveContainer guest runtime, and IPA export still require host-level integration; see [APPWRIGHT_INTEGRATION.md](docs/APPWRIGHT_INTEGRATION.md).
+The GitHub Actions build remains a development fallback until the on-device engine is integrated and validated. The Sharky app target links Appwright's `EditRunKit` and `AgentKit` packages. Sharky can create and persist native projects using Appwright's `ProjectStore` and templates, and manage Swift source files with manifest-safe add/rename/delete operations. The compiler pipeline, ToolchainKit, LiveContainer guest runtime, and IPA export still require host-level integration; see [APPWRIGHT_INTEGRATION.md](docs/APPWRIGHT_INTEGRATION.md).
 
 ## Local AI documentation
 
