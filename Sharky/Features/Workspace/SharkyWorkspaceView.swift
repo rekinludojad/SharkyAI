@@ -1,8 +1,11 @@
+import AgentKit
 import SwiftUI
 import UniformTypeIdentifiers
 
 struct SharkyWorkspaceView: View {
     @Bindable var modelStore: SharkyModelStore
+    @Binding var pendingProjectPrompt: String?
+    let onInstallSDK: () -> Void
     @State private var project: SharkyProject?
     @State private var files: [SharkyProjectFile] = []
     @State private var directoryURLs: [URL] = []
@@ -11,6 +14,19 @@ struct SharkyWorkspaceView: View {
     @State private var originalContents = ""
     @State private var errorMessage: String?
     @State private var isImporting = false
+    @State private var isCreatingAppwrightProject = false
+    @State private var newProjectName = ""
+    @State private var selectedTemplate: ProjectTemplate = .blank
+    @State private var managedProjects: [Project] = []
+    @State private var isCreatingManagedFile = false
+    @State private var newManagedFileName = "NewFile.swift"
+    @State private var renameTarget: SharkyProjectFile?
+    @State private var renameManagedFileName = ""
+    @State private var deleteTarget: SharkyProjectFile?
+    @State private var isShowingProjectSettings = false
+    @State private var isShowingBuildActivity = false
+    @State private var buildCoordinator = SharkyAppwrightBuildCoordinator()
+    @State private var isShowingAgentKitChat = false
     @State private var hasSecurityScopedAccess = false
     @State private var isSaving = false
     @State private var showDiscardConfirmation = false
@@ -26,6 +42,15 @@ struct SharkyWorkspaceView: View {
 
     private var store: SharkyWorkspaceStore? {
         project.map(SharkyWorkspaceStore.init(project:))
+    }
+
+    private var appwrightLibrary: AppwrightProjectLibrary? {
+        guard let project else { return nil }
+        return AppwrightProjectLibrary.locate(at: project.rootURL)
+    }
+
+    private var canManageAppwrightFiles: Bool {
+        appwrightLibrary != nil && directoryURLs.isEmpty
     }
 
     private var hasUnsavedChanges: Bool {
@@ -59,12 +84,78 @@ struct SharkyWorkspaceView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        isImporting = true
+                    Menu {
+                        Button("New native project", systemImage: "plus.app") {
+                            newProjectName = ""
+                            selectedTemplate = .blank
+                            isCreatingAppwrightProject = true
+                        }
+                        Button("Open project folder", systemImage: "folder.badge.plus") {
+                            isImporting = true
+                        }
                     } label: {
-                        Image(systemName: "folder.badge.plus")
+                        Image(systemName: "plus.circle")
                     }
-                    .accessibilityLabel("Open project folder")
+                    .accessibilityLabel("Create or open project")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    if canManageAppwrightFiles {
+                        Button {
+                            isShowingBuildActivity = true
+                        } label: {
+                            Image(systemName: "hammer")
+                                .foregroundStyle(SharkyTheme.accent)
+                        }
+                        .disabled(buildCoordinator.isBuilding)
+                        .accessibilityLabel("Build this Appwright project on iPhone")
+                    }
+                }
+            }
+            .sheet(isPresented: $isCreatingAppwrightProject) { newAppwrightProjectSheet }
+            .sheet(isPresented: $isShowingBuildActivity) {
+                if let project, let library = appwrightLibrary,
+                   let managedProject = try? library.load(project.id) {
+                    SharkyBuildActivityView(
+                        project: managedProject,
+                        coordinator: buildCoordinator,
+                        onInstallSDK: onInstallSDK
+                    )
+                } else {
+                    ContentUnavailableView("Build unavailable", systemImage: "hammer", description: Text("Open a managed Appwright project to build it."))
+                }
+            }
+            .sheet(isPresented: $isShowingProjectSettings, onDismiss: refreshProjectFromAppwright) {
+                if let project, let library = appwrightLibrary {
+                    AppwrightProjectSettingsView(
+                        library: library,
+                        projectID: project.id,
+                        supportedSDKVersions: AppwrightEngineCatalog.supportedIOSSDKVersions
+                    )
+                } else {
+                    ContentUnavailableView("Project settings unavailable", systemImage: "slider.horizontal.3")
+                }
+            }
+            .sheet(isPresented: $isShowingAgentKitChat) {
+                if let project, let library = appwrightLibrary {
+                    SharkyAgentKitChatView(
+                        library: library,
+                        projectID: project.id,
+                        modelStore: modelStore,
+                        onFilesChanged: refreshProjectFromAppwright
+                    )
+                    .presentationDetents([.large])
+                } else {
+                    ContentUnavailableView("Agent unavailable", systemImage: "exclamationmark.triangle")
+                }
+            }
+            .sheet(isPresented: $isCreatingManagedFile) {
+                AppwrightFileNameSheet(title: "New Swift file", fileName: $newManagedFileName, actionTitle: "Create") {
+                    createManagedFile()
+                }
+            }
+            .sheet(item: $renameTarget) { file in
+                AppwrightFileNameSheet(title: "Rename Swift file", fileName: $renameManagedFileName, actionTitle: "Rename") {
+                    renameManagedFile(file, to: renameManagedFileName)
                 }
             }
             .fileImporter(
@@ -88,7 +179,11 @@ struct SharkyWorkspaceView: View {
             }
         }
         .tint(SharkyTheme.primary)
-        .onAppear(perform: restoreProject)
+        .onAppear {
+            restoreProject()
+            consumePendingProjectPrompt()
+        }
+        .onChange(of: pendingProjectPrompt) { _, _ in consumePendingProjectPrompt() }
         .onDisappear(perform: releaseProjectAccess)
     }
 
@@ -285,10 +380,6 @@ struct SharkyWorkspaceView: View {
 
         do {
             if let model = modelStore.selectedModel {
-                guard fileContents.utf8.count <= 18_000 else {
-                    throw SharkyCodingAgentError.fileTooLarge
-                }
-
                 let system = """
                 You are Sharky, an offline iOS coding agent. Edit only the supplied file.
                 Return exactly one valid JSON object with string keys summary, explanation, replacement.
@@ -327,7 +418,7 @@ struct SharkyWorkspaceView: View {
                 let output = try await SharkyLlamaEngine().generate(
                     prompt: prompt,
                     modelURL: model.url,
-                    maximumTokens: 2_300
+                    maximumTokens: nil
                 )
                 proposal = try decodeProposal(from: output)
             } else {
@@ -344,20 +435,11 @@ struct SharkyWorkspaceView: View {
 
     private func decodeProposal(from output: String) throws -> SharkyCodingEditDraft {
         let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let start = trimmed.firstIndex(of: "{"),
-              let end = trimmed.lastIndex(of: "}"),
-              start < end else {
+        guard let data = trimmed.data(using: .utf8),
+              let proposal = try? JSONDecoder().decode(SharkyCodingEditDraft.self, from: data) else {
             throw SharkyCodingAgentError.invalidModelResponse
         }
-        let json = String(trimmed[start...end])
-        guard let data = json.data(using: .utf8) else {
-            throw SharkyCodingAgentError.invalidModelResponse
-        }
-        do {
-            return try JSONDecoder().decode(SharkyCodingEditDraft.self, from: data)
-        } catch {
-            throw SharkyCodingAgentError.invalidModelResponse
-        }
+        return proposal
     }
 
     private func projectBrowser(_ project: SharkyProject) -> some View {
@@ -373,6 +455,20 @@ struct SharkyWorkspaceView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                    Spacer()
+                    if appwrightLibrary != nil && directoryURLs.isEmpty {
+                        Button {
+                            isShowingProjectSettings = true
+                        } label: {
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(SharkyTheme.primary)
+                                .padding(9)
+                                .background(SharkyTheme.elevated, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Project settings")
+                    }
                 }
                 .padding(.vertical, 6)
             }
@@ -381,7 +477,7 @@ struct SharkyWorkspaceView: View {
                 projectAgentPanel
             }
 
-            Section("Files") {
+            Section {
                 if files.isEmpty {
                     ContentUnavailableView("No files", systemImage: "doc", description: Text("This project folder is empty."))
                 } else {
@@ -397,6 +493,31 @@ struct SharkyWorkspaceView: View {
                             Label(file.name, systemImage: file.isDirectory ? "folder" : icon(for: file.fileExtension))
                                 .foregroundStyle(.primary)
                         }
+                        .contextMenu {
+                            if canManageAppwrightFiles && !file.isDirectory && file.fileExtension == "swift" {
+                                Button("Rename", systemImage: "pencil") {
+                                    renameManagedFileName = file.name
+                                    renameTarget = file
+                                }
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    deleteTarget = file
+                                }
+                            }
+                        }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text("Files")
+                    Spacer()
+                    if canManageAppwrightFiles {
+                        Button {
+                            newManagedFileName = "NewFile.swift"
+                            isCreatingManagedFile = true
+                        } label: {
+                            Label("Add Swift file", systemImage: "plus")
+                        }
+                        .font(.caption.weight(.semibold))
                     }
                 }
             }
@@ -404,6 +525,72 @@ struct SharkyWorkspaceView: View {
         .scrollContentBackground(.hidden)
         .background(SharkyTheme.background)
         .task { refreshFiles() }
+        .confirmationDialog(
+            "Delete this Swift file?",
+            isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let target = deleteTarget {
+                Button("Delete \(target.name)", role: .destructive) { deleteManagedFile(target) }
+            }
+            Button("Cancel", role: .cancel) { deleteTarget = nil }
+        } message: {
+            Text("The file will be removed from this project and its Appwright manifest.")
+        }
+    }
+
+
+    private func createManagedFile() {
+        let name = newManagedFileName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.count > 6, name.hasSuffix(".swift"), !name.contains("/"), !name.contains("\\") else {
+            errorMessage = "Use a simple file name ending in .swift."
+            return
+        }
+        guard let project, let library = appwrightLibrary else {
+            errorMessage = "This folder is not a managed Appwright project."
+            return
+        }
+        do {
+            try library.addFile(name, to: project.id)
+            isCreatingManagedFile = false
+            refreshFiles()
+            if let created = files.first(where: { $0.name == name }) { open(created) }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func renameManagedFile(_ file: SharkyProjectFile, to proposedName: String) {
+        let name = proposedName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.count > 6, name.hasSuffix(".swift"), !name.contains("/"), !name.contains("\\") else {
+            errorMessage = "Use a simple file name ending in .swift."
+            return
+        }
+        guard let project, let library = appwrightLibrary else {
+            errorMessage = "This folder is not a managed Appwright project."
+            return
+        }
+        do {
+            try library.renameFile(file.name, to: name, in: project.id)
+            renameTarget = nil
+            refreshFiles()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func deleteManagedFile(_ file: SharkyProjectFile) {
+        defer { deleteTarget = nil }
+        guard let project, let library = appwrightLibrary else {
+            errorMessage = "This folder is not a managed Appwright project."
+            return
+        }
+        do {
+            try library.deleteFile(file.name, from: project.id)
+            refreshFiles()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private var projectAgentPanel: some View {
@@ -457,6 +644,30 @@ struct SharkyWorkspaceView: View {
                     .foregroundStyle(SharkyTheme.secondary)
             } else {
                 Text("Sharky reads a limited set of source files. Nothing is changed until you approve the selected edits.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(SharkyTheme.secondary)
+            }
+
+            if appwrightLibrary != nil {
+                Button {
+                    isShowingAgentKitChat = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "bubble.left.and.bubble.right.fill")
+                        Text("OPEN APPWRIGHT CHAT")
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                    }
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundStyle(SharkyTheme.primary)
+                    .padding(.horizontal, 13)
+                    .frame(height: 39)
+                    .background(SharkyTheme.elevated, in: Capsule())
+                    .overlay(Capsule().stroke(SharkyTheme.line, lineWidth: 1))
+                }
+                .buttonStyle(SharkyPressStyle())
+                .disabled(modelStore.selectedModel == nil || isPlanningProject)
+                Text("Read-only project inspection and chat history. File mutations, build and launch stay disabled until review-gated write tools and the on-device runtime are integrated.")
                     .font(.system(size: 10))
                     .foregroundStyle(SharkyTheme.secondary)
             }
@@ -550,7 +761,7 @@ struct SharkyWorkspaceView: View {
         defer { isPlanningProject = false }
 
         do {
-            let context = try store.projectContext()
+            let context = try store.projectContext(matching: request, maxTotalBytes: 32_000)
             guard !context.isEmpty else {
                 throw SharkyMultiFileAgentError.noProjectFiles
             }
@@ -598,15 +809,199 @@ struct SharkyWorkspaceView: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label("Your workspace", systemImage: "chevron.left.forwardslash.chevron.right")
-        } description: {
-            Text("Open an Xcode project or a folder from the Files app to browse its source files.")
-        } actions: {
-            Button("Choose project folder") { isImporting = true }
-                .buttonStyle(.borderedProminent)
-                .tint(SharkyTheme.elevated)
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Your projects")
+                        .font(.system(size: 27, weight: .semibold, design: .rounded))
+                        .foregroundStyle(SharkyTheme.primary)
+                    Text("Create a native SwiftUI project with Appwright's project store, or open a folder from Files.")
+                        .font(.system(size: 12))
+                        .lineSpacing(3)
+                        .foregroundStyle(SharkyTheme.secondary)
+                }
+
+                VStack(spacing: 9) {
+                    Button {
+                        newProjectName = ""
+                        selectedTemplate = .blank
+                        isCreatingAppwrightProject = true
+                    } label: {
+                        Label("Create native project", systemImage: "plus.app")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(SharkyTheme.background)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 46)
+                            .background(SharkyTheme.primary, in: Capsule())
+                    }
+                    .buttonStyle(SharkyPressStyle())
+
+                    Button {
+                        isImporting = true
+                    } label: {
+                        Label("Open existing folder", systemImage: "folder.badge.plus")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(SharkyTheme.primary)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .background(SharkyTheme.elevated, in: Capsule())
+                    }
+                    .buttonStyle(SharkyPressStyle())
+                }
+
+                if !managedProjects.isEmpty {
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("ON THIS IPHONE")
+                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                            .tracking(1)
+                            .foregroundStyle(SharkyTheme.secondary)
+                        ForEach(managedProjects) { item in
+                            Button {
+                                openManagedProject(item)
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "swift")
+                                        .font(.system(size: 17, weight: .medium))
+                                        .foregroundStyle(SharkyTheme.accent)
+                                        .frame(width: 38, height: 38)
+                                        .background(SharkyTheme.elevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(item.displayName)
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundStyle(SharkyTheme.primary)
+                                        Text(item.template?.name ?? "Swift project")
+                                            .font(.system(size: 10))
+                                            .foregroundStyle(SharkyTheme.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(SharkyTheme.secondary)
+                                }
+                                .padding(11)
+                                .background(SharkyTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else {
+                    ContentUnavailableView("No projects yet", systemImage: "square.stack.3d.up", description: Text("Your native projects will be kept here on this iPhone."))
+                        .foregroundStyle(SharkyTheme.secondary)
+                        .padding(.top, 8)
+                }
+            }
+            .padding(20)
         }
+    }
+
+    private var newAppwrightProjectSheet: some View {
+        NavigationStack {
+            Form {
+                Section("Project") {
+                    TextField("App name", text: $newProjectName)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                }
+                Section("Starter template") {
+                    Picker("Template", selection: $selectedTemplate) {
+                        ForEach(ProjectTemplate.allCases, id: \.rawValue) { template in
+                            Text(template.name).tag(template)
+                        }
+                    }
+                    Text(selectedTemplate.summary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Section {
+                    Label("Stored locally in Sharky's Appwright project library.", systemImage: "iphone")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(SharkyTheme.background)
+            .navigationTitle("New project")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { isCreatingAppwrightProject = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Create") { createAppwrightProject() }
+                        .disabled(newProjectName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .presentationDetents([.medium, .large])
+    }
+
+    private func consumePendingProjectPrompt() {
+        guard let request = pendingProjectPrompt?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !request.isEmpty else { return }
+        pendingProjectPrompt = nil
+
+        do {
+            let library = AppwrightProjectLibrary()
+            let ignoredWords: Set<String> = ["i", "want", "need", "to", "build", "create", "make", "an", "a", "app", "that", "for", "with", "please", "me", "my", "zrób", "zrob", "stwórz", "stworz", "mi", "aplikację", "aplikacje", "aplikacja", "do", "na", "chcę", "chce", "proszę", "prosze", "dla", "żeby", "zeby"]
+            let words = request.split { !$0.isLetter && !$0.isNumber }
+                .map { String($0) }
+                .filter { !ignoredWords.contains($0.lowercased()) }
+            let suggestedName = words.prefix(3).map { $0.capitalized }.joined(separator: " ")
+            let projectName = suggestedName.isEmpty ? "New iOS App" : suggestedName
+            let created = try library.create(name: projectName, template: .blank)
+            openManagedProject(created)
+            managedProjects = library.list()
+            agentPrompt = request
+
+            if modelStore.selectedModel != nil {
+                Task { await generateProjectPlan() }
+            } else if SharkyAppleCodingAgent().isAvailable,
+                      let firstSource = files.first(where: { !$0.isDirectory && $0.fileExtension == "swift" }) {
+                open(firstSource)
+                agentPrompt = request
+                Task { await generateProposal(for: firstSource) }
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func createAppwrightProject() {
+        let name = newProjectName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        do {
+            let library = AppwrightProjectLibrary()
+            let created = try library.create(name: name, template: selectedTemplate)
+            openManagedProject(created)
+            managedProjects = library.list()
+            isCreatingAppwrightProject = false
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func openManagedProject(_ item: Project) {
+        let library = AppwrightProjectLibrary()
+        let folder = library.directory(for: item)
+        savedProjectBookmark = (try? folder.bookmarkData()) ?? Data()
+        releaseProjectAccess()
+        project = SharkyProject(id: item.id, name: item.name, rootURL: folder)
+        directoryURLs = []
+        selectedFile = nil
+        fileContents = ""
+        originalContents = ""
+        hasSecurityScopedAccess = false
+        refreshFiles()
+    }
+
+    private func refreshProjectFromAppwright() {
+        guard let current = project,
+              let library = AppwrightProjectLibrary.locate(at: current.rootURL),
+              let updated = try? library.load(current.id) else { return }
+        project = SharkyProject(id: updated.id, name: updated.name, rootURL: current.rootURL)
+        managedProjects = library.list()
+        refreshFiles()
     }
 
     private func importFolder(_ result: Result<[URL], Error>) {
@@ -622,7 +1017,7 @@ struct SharkyWorkspaceView: View {
             }
             let didStartAccess = url.startAccessingSecurityScopedResource()
             hasSecurityScopedAccess = didStartAccess
-            project = SharkyProject(name: url.lastPathComponent, rootURL: url)
+            project = projectDescriptor(for: url)
             directoryURLs = []
             selectedFile = nil
             fileContents = ""
@@ -634,6 +1029,7 @@ struct SharkyWorkspaceView: View {
     }
 
     private func restoreProject() {
+        managedProjects = AppwrightProjectLibrary().list()
         if let project {
             if !hasSecurityScopedAccess {
                 hasSecurityScopedAccess = project.rootURL.startAccessingSecurityScopedResource()
@@ -654,13 +1050,23 @@ struct SharkyWorkspaceView: View {
                 savedProjectBookmark = try url.bookmarkData()
             }
             hasSecurityScopedAccess = url.startAccessingSecurityScopedResource()
-            project = SharkyProject(name: url.lastPathComponent, rootURL: url)
+            project = projectDescriptor(for: url)
             directoryURLs = []
             refreshFiles()
         } catch {
             savedProjectBookmark = Data()
             errorMessage = "The saved project folder is no longer available. Please open it again."
         }
+    }
+
+
+    private func projectDescriptor(for url: URL) -> SharkyProject {
+        let manifestURL = url.appendingPathComponent(ProjectStore.manifestName)
+        if let data = try? Data(contentsOf: manifestURL),
+           let manifest = try? JSONDecoder().decode(Project.self, from: data) {
+            return SharkyProject(id: manifest.id, name: manifest.name, rootURL: url)
+        }
+        return SharkyProject(name: url.lastPathComponent, rootURL: url)
     }
 
     private func releaseProjectAccess() {
@@ -731,5 +1137,50 @@ struct SharkyWorkspaceView: View {
         case "png", "jpg", "jpeg", "heic", "svg": "photo"
         default: "doc.text"
         }
+    }
+}
+
+
+private struct AppwrightFileNameSheet: View {
+    let title: String
+    @Binding var fileName: String
+    let actionTitle: String
+    let onSave: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private var isValid: Bool {
+        let value = fileName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.count > 6 && value.hasSuffix(".swift") && !value.contains("/") && !value.contains("\\")
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("File name") {
+                    TextField("NewFile.swift", text: $fileName)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.system(.body, design: .monospaced))
+                }
+                Section {
+                    Label("Appwright keeps this file in the project's source list.", systemImage: "checkmark.shield")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(actionTitle) { onSave() }
+                        .disabled(!isValid)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .presentationDetents([.medium])
     }
 }

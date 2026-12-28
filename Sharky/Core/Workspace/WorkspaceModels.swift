@@ -36,6 +36,9 @@ struct SharkyProjectFile: Identifiable, Hashable, Sendable {
 enum SharkyWorkspaceError: LocalizedError {
     case projectNotFound
     case fileOutsideProject
+    case fileNotInProjectManifest(String)
+    case appwrightProjectRequiredForCreation
+    case projectFileAlreadyExists(String)
     case unsupportedFileEncoding
     case noApprovedChanges
     case duplicateChangePath
@@ -47,6 +50,9 @@ enum SharkyWorkspaceError: LocalizedError {
         switch self {
         case .projectNotFound: "The project folder could not be found."
         case .fileOutsideProject: "The selected file is outside the project folder."
+        case .fileNotInProjectManifest(let path): "The file \(path) is not listed as a source file in the Appwright project manifest."
+        case .appwrightProjectRequiredForCreation: "New source files can only be created in a managed Appwright project."
+        case .projectFileAlreadyExists(let path): "A file named \(path) already exists or is already registered in this project."
         case .unsupportedFileEncoding: "This file is not valid UTF-8 text."
         case .noApprovedChanges: "Select at least one proposed edit before applying the plan."
         case .duplicateChangePath: "The plan contains the same file more than once. No files were changed."

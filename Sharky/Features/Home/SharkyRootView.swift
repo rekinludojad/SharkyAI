@@ -1,9 +1,19 @@
+import EditRunKit
 import SwiftUI
 
+@MainActor
 struct SharkyRootView: View {
     @State private var selectedTab: SharkyTab = .build
     @State private var prompt = ""
+    @State private var pendingProjectPrompt: String?
     @State private var modelStore = SharkyModelStore()
+    @State private var showAbout = false
+    @State private var showSDKSetup = false
+    @State private var sdkLibrary: SDKLibrary
+
+    init() {
+        _sdkLibrary = State(initialValue: SharkyAppwrightSDKLibrary.make())
+    }
 
     var body: some View {
         ZStack {
@@ -13,10 +23,10 @@ struct SharkyRootView: View {
                 Group {
                     switch selectedTab {
                     case .build: buildHome
-                    case .projects: SharkyWorkspaceView(modelStore: modelStore)
+                    case .projects: SharkyWorkspaceView(modelStore: modelStore, pendingProjectPrompt: $pendingProjectPrompt, onInstallSDK: { showSDKSetup = true })
                     case .models: SharkyModelsView(modelStore: modelStore)
                     case .activity:
-                        ContentUnavailableView("Build activity", systemImage: "waveform.path", description: Text("Build logs and agent actions will appear here when the build engine is connected."))
+                        ContentUnavailableView("Build activity", systemImage: "waveform.path", description: Text("Build output and agent actions are available from the project workspace. Open a project to inspect its local build results."))
                             .foregroundStyle(SharkyTheme.secondary)
                     }
                 }
@@ -25,6 +35,8 @@ struct SharkyRootView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showAbout) { SharkyAboutView() }
+        .sheet(isPresented: $showSDKSetup) { SharkySDKSetupView(library: sdkLibrary) }
     }
 
     private var header: some View {
@@ -59,6 +71,19 @@ struct SharkyRootView: View {
             .padding(.vertical, 8)
             .background(SharkyTheme.surface, in: Capsule())
             .overlay(Capsule().stroke(SharkyTheme.line, lineWidth: 1))
+
+            Button {
+                showAbout = true
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(SharkyTheme.secondary)
+                    .frame(width: 34, height: 34)
+                    .background(SharkyTheme.surface, in: Circle())
+                    .overlay(Circle().stroke(SharkyTheme.line, lineWidth: 1))
+            }
+            .buttonStyle(SharkyPressStyle())
+            .accessibilityLabel("About Sharky and open-source licenses")
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)
@@ -86,6 +111,8 @@ struct SharkyRootView: View {
 
                 promptCard
 
+                engineFoundation
+
                 HStack {
                     Text("YOUR WORKSPACE")
                     Spacer()
@@ -103,7 +130,7 @@ struct SharkyRootView: View {
                     separator
                     featureRow(icon: "wand.and.stars", title: "Coding agent", detail: "Local proposals with manual approval", status: modelStore.selectedModel == nil ? "PLANNED" : "READY")
                     separator
-                    featureRow(icon: "hammer", title: "iOS build pipeline", detail: "Build and export an installable IPA", status: "PLANNED")
+                    featureRow(icon: "hammer", title: "iOS build pipeline", detail: "Compile, link and package a temporary .app", status: "BUILD CORE")
                     separator
                     featureRow(icon: "arrow.triangle.branch", title: "GitHub sync", detail: "Keep projects and source in sync", status: "PLANNED")
                 }
@@ -121,6 +148,77 @@ struct SharkyRootView: View {
             }
             .padding(.horizontal, 20)
         }
+    }
+
+
+    private var engineFoundation: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(spacing: 10) {
+                Image(systemName: "hammer.circle.fill")
+                    .font(.system(size: 23, weight: .medium))
+                    .foregroundStyle(SharkyTheme.mint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("APPWRIGHT BUILD CORE")
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .tracking(1)
+                        .foregroundStyle(SharkyTheme.primary)
+                    Text("EditRunKit linked to the Sharky app target")
+                        .font(.system(size: 11))
+                        .foregroundStyle(SharkyTheme.secondary)
+                }
+                Spacer()
+                Text("CONNECTED")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .tracking(0.5)
+                    .foregroundStyle(SharkyTheme.mint)
+            }
+
+            Rectangle().fill(SharkyTheme.line).frame(height: 1)
+
+            VStack(alignment: .leading, spacing: 7) {
+                Text("SDK VERSIONS IN UPSTREAM CATALOG")
+                    .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                    .tracking(0.8)
+                    .foregroundStyle(SharkyTheme.secondary)
+                HStack(spacing: 7) {
+                    ForEach(AppwrightEngineCatalog.supportedIOSSDKVersions, id: \.self) { version in
+                        Text("iOS \(version)")
+                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .foregroundStyle(SharkyTheme.primary)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 6)
+                            .background(SharkyTheme.elevated, in: Capsule())
+                    }
+                }
+            }
+
+            Text("Sharky can compile, link and package a temporary .app. Guest launch, signing and IPA export still need to be integrated. Manage the Apple SDK here.")
+                .font(.system(size: 10))
+                .lineSpacing(3)
+                .foregroundStyle(SharkyTheme.secondary)
+
+            Button {
+                showSDKSetup = true
+            } label: {
+                HStack(spacing: 9) {
+                    Image(systemName: "arrow.down.to.line")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(sdkLibrary.isBuildAvailable ? "Manage installed iOS SDKs" : "Install iOS SDK on this iPhone")
+                        .font(.system(size: 11, weight: .semibold))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                }
+                .foregroundStyle(SharkyTheme.primary)
+                .padding(.horizontal, 12)
+                .frame(height: 40)
+                .background(SharkyTheme.elevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(SharkyPressStyle())
+        }
+        .padding(15)
+        .background(SharkyTheme.surface, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).stroke(SharkyTheme.line, lineWidth: 1))
     }
 
     private var promptCard: some View {
@@ -151,11 +249,18 @@ struct SharkyRootView: View {
                     .foregroundStyle(SharkyTheme.secondary)
                 Spacer()
                 Button {
+                    let request = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !request.isEmpty else {
+                        withAnimation(SharkyTheme.soft) { selectedTab = .projects }
+                        return
+                    }
+                    pendingProjectPrompt = request
+                    prompt = ""
                     withAnimation(SharkyTheme.soft) { selectedTab = .projects }
                 } label: {
                     HStack(spacing: 7) {
-                        Text("Open workspace")
-                        Image(systemName: "arrow.up.right")
+                        Text("Create project")
+                        Image(systemName: "arrow.right")
                     }
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(SharkyTheme.background)
@@ -164,6 +269,7 @@ struct SharkyRootView: View {
                     .background(SharkyTheme.primary, in: Capsule())
                 }
                 .buttonStyle(SharkyPressStyle())
+                .disabled(prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding(17)
@@ -193,7 +299,7 @@ struct SharkyRootView: View {
             Text(status)
                 .font(.system(size: 8, weight: .semibold, design: .monospaced))
                 .tracking(0.4)
-                .foregroundStyle(status == "IN PROGRESS" || status == "READY" ? SharkyTheme.mint : SharkyTheme.secondary)
+                .foregroundStyle(status == "IN PROGRESS" || status == "READY" || status == "CORE LINKED" || status == "BUILD CORE" ? SharkyTheme.mint : SharkyTheme.secondary)
         }
         .padding(.vertical, 13)
     }
