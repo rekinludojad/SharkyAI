@@ -72,7 +72,7 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             modelURL: modelURL,
             maximumTokens: 1_000
         )
-        let response = Self.decodeResponse(output)
+        let response = Self.decodeResponse(output, allowedToolNames: Set(tools.map(\.name)))
 
         switch response {
         case .final(let text):
@@ -312,64 +312,51 @@ struct SharkyLlamaAgentBackend: AgentBackend {
         return "\(role.uppercased()):\n\(content)"
     }
 
-    /// Accepts the strict tool envelope. Plain text and malformed JSON remain a normal final answer.
-    static func decodeResponse(_ output: String) -> Response {
-        guard let json = firstJSONObject(in: output),
-              let data = json.data(using: .utf8),
+    /// Accepts one complete JSON envelope only. Surrounding prose is never searched for tool calls.
+    /// The caller supplies the currently offered tool names so the model cannot invoke hidden capabilities.
+    static func decodeResponse(
+        _ output: String,
+        allowedToolNames: Set<String>? = nil
+    ) -> Response {
+        let fallback = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        let candidate = normalizedEnvelope(fallback)
+        guard let data = candidate.data(using: .utf8),
               let value = try? JSONValue.parse(data),
+              case .object = value,
               let type = value["type"]?.stringValue else {
-            return .final(output.trimmingCharacters(in: .whitespacesAndNewlines))
+            return .final(fallback)
         }
 
-        if type == "tool_call",
-           let name = value["name"]?.stringValue,
-           !name.isEmpty,
-           let arguments = value["arguments"],
-           case .object = arguments {
+        if type == "tool_call" {
+            guard let name = value["name"]?.stringValue,
+                  !name.isEmpty,
+                  allowedToolNames?.contains(name) ?? true,
+                  let arguments = value["arguments"],
+                  case .object = arguments else {
+                return .final(fallback)
+            }
             return .toolCall(name: name, arguments: arguments)
         }
 
-        if type == "final",
-           let text = value["content"]?.stringValue {
+        if type == "final", let text = value["content"]?.stringValue {
             return .final(text)
         }
 
-        return .final(output.trimmingCharacters(in: .whitespacesAndNewlines))
+        return .final(fallback)
     }
 
-    /// Extracts the first balanced JSON object without being confused by braces inside quoted strings.
-    private static func firstJSONObject(in text: String) -> String? {
-        let characters = Array(text)
-        var start: Int?
-        var depth = 0
-        var inString = false
-        var escaped = false
-
-        for (index, character) in characters.enumerated() {
-            if inString {
-                if escaped {
-                    escaped = false
-                } else if character == "\\" {
-                    escaped = true
-                } else if character == "\"" {
-                    inString = false
-                }
-                continue
-            }
-
-            if character == "\"" {
-                inString = true
-            } else if character == "{" {
-                if depth == 0 { start = index }
-                depth += 1
-            } else if character == "}", depth > 0 {
-                depth -= 1
-                if depth == 0, let start {
-                    return String(characters[start...index])
-                }
-            }
+    /// Removes only the outer chat markers used by Qwen-style models.
+    /// It does not strip arbitrary prose, code fences, or partial JSON.
+    private static func normalizedEnvelope(_ text: String) -> String {
+        var candidate = text
+        let assistantPrefix = "<|im_start|>assistant\\n"
+        if candidate.hasPrefix(assistantPrefix) {
+            candidate.removeFirst(assistantPrefix.count)
         }
-        return nil
+        if candidate.hasSuffix("<|im_end|>") {
+            candidate.removeLast("<|im_end|>".count)
+        }
+        return candidate.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 
