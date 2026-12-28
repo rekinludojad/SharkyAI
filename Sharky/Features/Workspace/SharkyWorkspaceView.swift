@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct SharkyWorkspaceView: View {
     @State private var project: SharkyProject?
     @State private var files: [SharkyProjectFile] = []
+    @State private var directoryURLs: [URL] = []
     @State private var selectedFile: SharkyProjectFile?
     @State private var fileContents = ""
     @State private var originalContents = ""
@@ -32,6 +33,17 @@ struct SharkyWorkspaceView: View {
             }
             .navigationTitle("Workspace")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if !directoryURLs.isEmpty {
+                        Button {
+                            directoryURLs.removeLast()
+                            refreshFiles()
+                        } label: {
+                            Image(systemName: "chevron.left")
+                        }
+                        .accessibilityLabel("Go to parent folder")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         isImporting = true
@@ -150,7 +162,7 @@ struct SharkyWorkspaceView: View {
                         .font(.title2)
                         .foregroundStyle(SharkyTheme.accent)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(project.name).font(.headline)
+                        Text(directoryURLs.last?.lastPathComponent ?? project.name).font(.headline)
                         Text(project.rootURL.lastPathComponent)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -165,12 +177,16 @@ struct SharkyWorkspaceView: View {
                 } else {
                     ForEach(files) { file in
                         Button {
-                            open(file)
+                            if file.isDirectory {
+                                directoryURLs.append(file.url)
+                                refreshFiles()
+                            } else {
+                                open(file)
+                            }
                         } label: {
                             Label(file.name, systemImage: file.isDirectory ? "folder" : icon(for: file.fileExtension))
                                 .foregroundStyle(.primary)
                         }
-                        .disabled(file.isDirectory)
                     }
                 }
             }
@@ -200,6 +216,7 @@ struct SharkyWorkspaceView: View {
             let didStartAccess = url.startAccessingSecurityScopedResource()
             hasSecurityScopedAccess = didStartAccess
             project = SharkyProject(name: url.lastPathComponent, rootURL: url)
+            directoryURLs = []
             selectedFile = nil
             fileContents = ""
             originalContents = ""
@@ -218,7 +235,7 @@ struct SharkyWorkspaceView: View {
 
     private func refreshFiles() {
         do {
-            files = try store?.files() ?? []
+            files = try store?.files(in: directoryURLs.last) ?? []
         } catch {
             errorMessage = error.localizedDescription
         }
