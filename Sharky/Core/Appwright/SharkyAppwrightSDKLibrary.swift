@@ -8,7 +8,7 @@ import UIKit
 @MainActor
 enum SharkyAppwrightSDKLibrary {
     static func make() -> SDKLibrary {
-        let catalog = SDKCatalog.Catalog.bundled
+        let catalog = AppCatalog.shared
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let indexDirectory = resources.appendingPathComponent("SDKIndex", isDirectory: true)
         let locator = SDKLocator(
@@ -36,7 +36,7 @@ enum SharkyAppwrightSDKLibrary {
                     testingLoader: SDKCatalog.testing(for: pin).map(loader),
                     session: session,
                     sdkRoot: locator.sdkRoot,
-                    toolchain: .unguarded
+                    toolchain: ToolchainLock.gate
                 )
             },
             loadSizes: { pin in
