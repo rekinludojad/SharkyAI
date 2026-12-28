@@ -309,7 +309,8 @@ final class ProjectWorkspace {
         ]
         let blockedExtensions: Set<String> = [
             "p12", "p8", "mobileprovision", "provisionprofile", "cer", "crt", "key", "pem",
-            "env", "ipa", "zip", "tar", "gz", "7z", "rar", "dmg", "pkg", "gguf", "mlmodelc"
+            "env", "ipa", "zip", "tar", "gz", "7z", "rar", "dmg", "pkg", "gguf", "mlmodelc",
+            "app", "framework", "xcframework", "dsym"
         ]
         let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
         for child in try fileManager.contentsOfDirectory(at: source, includingPropertiesForKeys: keys, options: []) {
