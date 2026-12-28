@@ -27,7 +27,7 @@ nonisolated enum TextLanguage {
 
     private static let likelyDrift: Set<String> = ["es", "en"]
 
-    private static let translationStems = ["translat", "traduc", "tradui", "traduz", "tradueix", "ubersetz"]
+    private static let translationStems = ["translat", "traduc", "tradui", "traduz", "tradueix", "ubersetz", "polsk"]
 
     static var likely: [String] {
         var codes: [String] = []
