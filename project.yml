@@ -66,7 +66,6 @@ targets:
       - path: Vendor/Appwright/host/Sources/Runtime/LCRuntimeHost.m
       - path: Vendor/Appwright/host/Sources/Runtime/LCRuntimeHost.h
       - path: Vendor/Appwright/host/Sources/Runtime/LCRuntime-Bridging.h
-      - path: Vendor/Appwright/host/Sources/Runtime/LCRuntimeHost.h
       - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Models/LCAppInfo.h
       - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Models/LCAppInfo.m
       - path: Vendor/Appwright/vendor/LiveContainer/LiveContainerSwiftUI/Utilities/LCUtils.h
