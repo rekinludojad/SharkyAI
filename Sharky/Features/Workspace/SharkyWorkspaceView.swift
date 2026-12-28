@@ -13,6 +13,10 @@ struct SharkyWorkspaceView: View {
     @State private var hasSecurityScopedAccess = false
     @State private var isSaving = false
     @State private var showDiscardConfirmation = false
+    @State private var agentPrompt = ""
+    @State private var proposal: SharkyCodingEditDraft?
+    @State private var isGeneratingProposal = false
+    @State private var editorErrorMessage: String?
     @AppStorage("Sharky.workspace.bookmark") private var savedProjectBookmark: Data = Data()
 
     private var store: SharkyWorkspaceStore? {
@@ -90,6 +94,7 @@ struct SharkyWorkspaceView: View {
                         .scrollContentBackground(.hidden)
                         .background(SharkyTheme.background)
                         .padding(.horizontal, 8)
+                    agentPanel(for: file)
                 } else {
                     ContentUnavailableView("Preview unavailable", systemImage: "doc", description: Text("Sharky can currently edit text-based source and configuration files."))
                         .foregroundStyle(SharkyTheme.secondary)
@@ -120,6 +125,14 @@ struct SharkyWorkspaceView: View {
                 }
             }
             .background(SharkyTheme.background)
+            .alert("Sharky AI", isPresented: Binding(
+                get: { editorErrorMessage != nil },
+                set: { if !$0 { editorErrorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) { editorErrorMessage = nil }
+            } message: {
+                Text(editorErrorMessage ?? "")
+            }
             .navigationTitle(file.name)
             .navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Discard unsaved changes?", isPresented: $showDiscardConfirmation, titleVisibility: .visible) {
@@ -154,6 +167,116 @@ struct SharkyWorkspaceView: View {
                     .disabled(!hasUnsavedChanges || !isEditable(file) || isSaving)
                 }
             }
+        }
+    }
+
+    private func agentPanel(for file: SharkyProjectFile) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 7) {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(SharkyTheme.accent)
+                Text("ON-DEVICE CODING AGENT")
+                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    .tracking(0.9)
+                    .foregroundStyle(SharkyTheme.secondary)
+                Spacer()
+                Text("NO API COST")
+                    .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(SharkyTheme.mint)
+            }
+
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField("Ask Sharky to change this file…", text: $agentPrompt, axis: .vertical)
+                    .font(.system(size: 12))
+                    .lineLimit(1...3)
+                    .foregroundStyle(SharkyTheme.primary)
+                    .tint(SharkyTheme.accent)
+                    .padding(10)
+                    .background(SharkyTheme.elevated, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+
+                Button {
+                    Task { await generateProposal(for: file) }
+                } label: {
+                    Group {
+                        if isGeneratingProposal {
+                            ProgressView().tint(SharkyTheme.background)
+                        } else {
+                            Image(systemName: "arrow.up")
+                                .font(.system(size: 15, weight: .semibold))
+                        }
+                    }
+                    .foregroundStyle(SharkyTheme.background)
+                    .frame(width: 40, height: 40)
+                    .background(SharkyTheme.primary, in: Circle())
+                }
+                .buttonStyle(SharkyPressStyle())
+                .disabled(isGeneratingProposal || agentPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !SharkyAppleCodingAgent().isAvailable)
+            }
+
+            if !SharkyAppleCodingAgent().isAvailable {
+                Text("Apple Intelligence is unavailable. Enable it in Settings to use the free on-device model.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(SharkyTheme.secondary)
+            }
+
+            if let proposal {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(proposal.summary)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(SharkyTheme.primary)
+                    Text(proposal.explanation)
+                        .font(.system(size: 10))
+                        .foregroundStyle(SharkyTheme.secondary)
+                    ScrollView {
+                        Text(proposal.replacement)
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(SharkyTheme.primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                    }
+                    .frame(maxHeight: 110)
+                    .padding(9)
+                    .background(SharkyTheme.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    HStack {
+                        Button("Discard") { self.proposal = nil }
+                            .foregroundStyle(SharkyTheme.secondary)
+                        Spacer()
+                        Button("Use in editor") {
+                            fileContents = proposal.replacement
+                            self.proposal = nil
+                        }
+                        .fontWeight(.semibold)
+                        .foregroundStyle(SharkyTheme.mint)
+                    }
+                    .font(.system(size: 11))
+                }
+                .padding(12)
+                .background(SharkyTheme.elevated, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(SharkyTheme.line, lineWidth: 1))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(SharkyTheme.surface)
+        .overlay(alignment: .top) {
+            Rectangle().fill(SharkyTheme.line).frame(height: 1)
+        }
+    }
+
+    private func generateProposal(for file: SharkyProjectFile) async {
+        let request = agentPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !request.isEmpty else { return }
+        isGeneratingProposal = true
+        proposal = nil
+        defer { isGeneratingProposal = false }
+        do {
+            proposal = try await SharkyAppleCodingAgent().propose(
+                instruction: request,
+                path: file.url.path,
+                source: fileContents
+            )
+        } catch {
+            editorErrorMessage = error.localizedDescription
         }
     }
 
@@ -289,6 +412,8 @@ struct SharkyWorkspaceView: View {
             let text = try store?.readTextFile(at: file.url) ?? ""
             fileContents = text
             originalContents = text
+            agentPrompt = ""
+            proposal = nil
             selectedFile = file
         } catch {
             errorMessage = error.localizedDescription
@@ -314,7 +439,10 @@ struct SharkyWorkspaceView: View {
     private func resetEditor() {
         fileContents = ""
         originalContents = ""
+        agentPrompt = ""
+        proposal = nil
         isSaving = false
+        isGeneratingProposal = false
     }
 
     private func isEditable(_ file: SharkyProjectFile) -> Bool {
