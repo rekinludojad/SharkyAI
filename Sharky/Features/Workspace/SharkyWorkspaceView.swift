@@ -896,8 +896,11 @@ struct SharkyWorkspaceView: View {
 
         do {
             let library = AppwrightProjectLibrary()
+            let ignoredWords: Set<String> = ["i", "want", "need", "to", "build", "create", "make", "an", "a", "app", "that", "for", "with", "please", "me", "my"]
             let words = request.split { !$0.isLetter && !$0.isNumber }
-            let suggestedName = words.prefix(3).map { String($0).capitalized }.joined(separator: " ")
+                .map { String($0) }
+                .filter { !ignoredWords.contains($0.lowercased()) }
+            let suggestedName = words.prefix(3).map { $0.capitalized }.joined(separator: " ")
             let projectName = suggestedName.isEmpty ? "New iOS App" : suggestedName
             let created = try library.create(name: projectName, template: .blank)
             openManagedProject(created)
