@@ -22,6 +22,23 @@ struct TextLanguageTests {
         #expect(TextLanguage.code(of: "genial", likely: likely) != "en")
     }
 
+    @Test func findsPolish() {
+        let polish = ["pl", "en"]
+        for text in [
+            "Cześć, czy możesz wysłać mi plik do jutra?",
+            "Dzięki za pomoc, odezwę się jutro.",
+            "Mam nadzieję, że wszystko u Ciebie dobrze."
+        ] {
+            #expect(TextLanguage.code(of: text, likely: polish) == "pl", "\\(text)")
+        }
+        #expect(TextLanguage.single(of: "Cześć, mam nadzieję, że wszystko dobrze.", likely: polish) == "pl")
+    }
+
+    @Test func recognizesPolishTranslationRequests() {
+        #expect(TextLanguage.namesLanguage("Napisz to po polsku", likely: ["pl", "en"]))
+        #expect(TextLanguage.namesLanguage("Przetłumacz wiadomość na język polski", likely: ["pl", "en"]))
+    }
+
     @Test func findsCatalan() {
         for text in ["Bon dia, demà no puc venir", "ens veiem a les 8", "vale, fins ara", "gràcies", "escriu un correu al meu cap, que demà no vinc"] {
             #expect(TextLanguage.code(of: text, likely: likely) == "ca", "\(text)")
