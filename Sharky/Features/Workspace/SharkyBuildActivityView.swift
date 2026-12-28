@@ -228,7 +228,7 @@ struct SharkyBuildActivityView: View {
     }
 
 
-    private func guestRuntimeCard(_ guest: BuildOutcome.Guest) -> some View {
+    private func guestRuntimeCard(_ guest: GuestPackage) -> some View {
         let services = SharkyRuntimeServices.shared
         return VStack(alignment: .leading, spacing: 11) {
             HStack(spacing: 8) {
