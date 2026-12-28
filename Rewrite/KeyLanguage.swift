@@ -80,7 +80,7 @@ enum KeyLanguage: String, CaseIterable {
 }
 
 extension KeyboardLanguage {
-    func resolved(preferred: [String] = Locale.preferredLanguages) -> KeyLanguage {
+    func resolved(preferred: [String] = Bundle.main.preferredLocalizations + Locale.preferredLanguages) -> KeyLanguage {
         switch self {
         case .english: return .english
         case .spanish: return .spanish
