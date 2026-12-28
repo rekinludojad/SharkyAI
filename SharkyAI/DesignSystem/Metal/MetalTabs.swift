@@ -95,6 +95,7 @@ struct MetalTabBar: View {
 
     static let items = [
         Item(id: .chat, title: "Chat", symbol: "bubble.left"),
+        Item(id: .projects, title: "Projects", symbol: "curlybraces"),
         Item(id: .coding, title: "Code", symbol: "chevron.left.forwardslash.chevron.right"),
         Item(id: .calendar, title: "Calendar", symbol: "calendar"),
         Item(id: .files, title: "Files", symbol: "folder"),

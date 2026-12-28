@@ -1,0 +1,263 @@
+import Foundation
+import Observation
+
+struct ProjectReference: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let url: URL
+    let modifiedAt: Date
+}
+
+struct ProjectFile: Identifiable, Hashable {
+    let relativePath: String
+    let url: URL
+    let size: Int
+    let modifiedAt: Date
+
+    var id: String { relativePath }
+    var name: String { url.lastPathComponent }
+}
+
+struct ProjectSourceFile: Sendable {
+    let path: String
+    let contents: String
+}
+
+enum ProjectWorkspaceError: LocalizedError {
+    case invalidName
+    case duplicateProject
+    case notAFolder
+    case unsafePath
+    case fileTooLarge
+    case notText
+    case missingFile
+    case unsafeEdit
+    case noChanges
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidName: "Choose a project name with at least one letter or number."
+        case .duplicateProject: "A project with this name already exists."
+        case .notAFolder: "Select a project folder."
+        case .unsafePath: "This file path is outside the project or uses a symbolic link."
+        case .fileTooLarge: "This file is too large to open safely in the editor."
+        case .notText: "This file is not UTF-8 text."
+        case .missingFile: "The selected file no longer exists."
+        case .unsafeEdit: "The proposed edit no longer matches the file exactly. Nothing was changed."
+        case .noChanges: "The agent did not propose any file changes."
+        }
+    }
+}
+
+@MainActor
+@Observable
+final class ProjectWorkspace {
+    private(set) var projects: [ProjectReference] = []
+    private let fileManager = FileManager.default
+
+    private var rootURL: URL {
+        let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? fileManager.temporaryDirectory
+        return base.appendingPathComponent("SharkyAI/Projects", isDirectory: true)
+    }
+
+    init() {
+        reload()
+    }
+
+    func reload() {
+        do {
+            try fileManager.createDirectory(at: rootURL, withIntermediateDirectories: true)
+            let urls = try fileManager.contentsOfDirectory(
+                at: rootURL,
+                includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey],
+                options: [.skipsHiddenFiles]
+            )
+            projects = urls.compactMap { url in
+                guard (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { return nil }
+                let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? nil
+                return ProjectReference(id: url.lastPathComponent, name: url.lastPathComponent, url: url, modifiedAt: date ?? .distantPast)
+            }
+            .sorted { $0.modifiedAt > $1.modifiedAt }
+        } catch {
+            projects = []
+        }
+    }
+
+    @discardableResult
+    func createProject(named rawName: String) throws -> ProjectReference {
+        let name = Self.safeName(rawName)
+        guard !name.isEmpty else { throw ProjectWorkspaceError.invalidName }
+        try fileManager.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        let url = rootURL.appendingPathComponent(name, isDirectory: true)
+        guard !fileManager.fileExists(atPath: url.path) else { throw ProjectWorkspaceError.duplicateProject }
+        try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
+        let project = ProjectReference(id: name, name: name, url: url, modifiedAt: .now)
+        reload()
+        return project
+    }
+
+    @discardableResult
+    func importProject(from sourceURL: URL) throws -> ProjectReference {
+        let hasAccess = sourceURL.startAccessingSecurityScopedResource()
+        defer { if hasAccess { sourceURL.stopAccessingSecurityScopedResource() } }
+
+        let values = try sourceURL.resourceValues(forKeys: [.isDirectoryKey])
+        guard values.isDirectory == true else { throw ProjectWorkspaceError.notAFolder }
+        try fileManager.createDirectory(at: rootURL, withIntermediateDirectories: true)
+
+        let name = Self.safeName(sourceURL.deletingPathExtension().lastPathComponent)
+        guard !name.isEmpty else { throw ProjectWorkspaceError.invalidName }
+        let destination = uniqueURL(named: name)
+        try fileManager.copyItem(at: sourceURL, to: destination)
+
+        let project = ProjectReference(id: destination.lastPathComponent, name: destination.lastPathComponent, url: destination, modifiedAt: .now)
+        reload()
+        return project
+    }
+
+    func files(for project: ProjectReference) -> [ProjectFile] {
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey]
+        guard let enumerator = fileManager.enumerator(at: project.url, includingPropertiesForKeys: keys, options: []) else {
+            return []
+        }
+        let ignored: Set<String> = [".git", ".build", ".sharkyai", "DerivedData", "node_modules", "Pods", "build", "Vendor", ".DS_Store"]
+        var result: [ProjectFile] = []
+
+        while let url = enumerator.nextObject() as? URL {
+            let name = url.lastPathComponent
+            if ignored.contains(name) {
+                enumerator.skipDescendants()
+                continue
+            }
+            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isSymbolicLink != true else { continue }
+            if values.isDirectory == true { continue }
+            let relative = String(url.path.dropFirst(project.url.path.count + 1))
+            guard !relative.isEmpty else { continue }
+            result.append(ProjectFile(relativePath: relative, url: url, size: values.fileSize ?? 0, modifiedAt: values.contentModificationDate ?? .distantPast))
+        }
+        return result.sorted { $0.relativePath.localizedStandardCompare($1.relativePath) == .orderedAscending }
+    }
+
+    func readText(_ relativePath: String, in project: ProjectReference) throws -> String {
+        let url = try safeURL(relativePath, in: project)
+        guard fileManager.fileExists(atPath: url.path) else { throw ProjectWorkspaceError.missingFile }
+        let attributes = try fileManager.attributesOfItem(atPath: url.path)
+        let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
+        guard size <= 512_000 else { throw ProjectWorkspaceError.fileTooLarge }
+        let data = try Data(contentsOf: url, options: [.mappedIfSafe])
+        guard let text = String(data: data, encoding: .utf8) else { throw ProjectWorkspaceError.notText }
+        return text
+    }
+
+    func writeText(_ text: String, to relativePath: String, in project: ProjectReference) throws {
+        let url = try safeURL(relativePath, in: project)
+        guard fileManager.fileExists(atPath: url.path) else { throw ProjectWorkspaceError.missingFile }
+        try Data(text.utf8).write(to: url, options: .atomic)
+        reload()
+    }
+
+    func contextFiles(for project: ProjectReference, limit: Int = 8, characterBudget: Int = 24_000) -> [ProjectSourceFile] {
+        let allowed: Set<String> = ["swift", "yml", "yaml", "json", "plist", "xcconfig", "md", "py", "sh", "metal"]
+        var remaining = characterBudget
+        var context: [ProjectSourceFile] = []
+
+        for file in files(for: project) where allowed.contains(file.url.pathExtension.lowercased()) && file.size <= 32_000 {
+            guard context.count < limit, remaining > 500, let text = try? readText(file.relativePath, in: project) else { continue }
+            let clipped = String(text.prefix(min(7_000, remaining)))
+            guard !clipped.isEmpty else { continue }
+            context.append(ProjectSourceFile(path: file.relativePath, contents: clipped))
+            remaining -= clipped.count
+        }
+        return context
+    }
+
+    @discardableResult
+    func apply(_ proposal: CodingEditProposal, to project: ProjectReference) throws -> Int {
+        guard !proposal.changes.isEmpty else { throw ProjectWorkspaceError.noChanges }
+
+        struct PreparedEdit {
+            let path: String
+            let url: URL
+            let original: String
+            let updated: String
+        }
+
+        var seen = Set<String>()
+        var prepared: [PreparedEdit] = []
+
+        for edit in proposal.changes {
+            guard seen.insert(edit.path).inserted, !edit.expectedText.isEmpty else { throw ProjectWorkspaceError.unsafeEdit }
+            let url = try safeURL(edit.path, in: project)
+            let original = try readText(edit.path, in: project)
+            let occurrences = original.components(separatedBy: edit.expectedText).count - 1
+            guard occurrences == 1 else { throw ProjectWorkspaceError.unsafeEdit }
+            let updated = original.replacingOccurrences(of: edit.expectedText, with: edit.replacementText)
+            prepared.append(PreparedEdit(path: edit.path, url: url, original: original, updated: updated))
+        }
+
+        let backupRoot = project.url.appendingPathComponent(".sharkyai/backups/\(UUID().uuidString)", isDirectory: true)
+        try fileManager.createDirectory(at: backupRoot, withIntermediateDirectories: true)
+        for edit in prepared {
+            let backupURL = backupRoot.appendingPathComponent(edit.path)
+            try fileManager.createDirectory(at: backupURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(edit.original.utf8).write(to: backupURL, options: .atomic)
+        }
+
+        var written: [PreparedEdit] = []
+        do {
+            for edit in prepared {
+                try Data(edit.updated.utf8).write(to: edit.url, options: .atomic)
+                written.append(edit)
+            }
+        } catch {
+            for edit in written {
+                try? Data(edit.original.utf8).write(to: edit.url, options: .atomic)
+            }
+            throw error
+        }
+
+        reload()
+        return prepared.count
+    }
+
+    private func safeURL(_ relativePath: String, in project: ProjectReference) throws -> URL {
+        let components = relativePath.split(separator: "/", omittingEmptySubsequences: false)
+        guard !relativePath.isEmpty,
+              !relativePath.hasPrefix("/"),
+              !components.isEmpty,
+              !components.contains(".."),
+              !components.contains(".")
+        else { throw ProjectWorkspaceError.unsafePath }
+
+        let base = project.url.standardizedFileURL
+        let url = base.appendingPathComponent(relativePath).standardizedFileURL
+        guard url.path.hasPrefix(base.path + "/") else { throw ProjectWorkspaceError.unsafePath }
+
+        var cursor = base
+        for component in components {
+            cursor.appendPathComponent(String(component))
+            if let values = try? cursor.resourceValues(forKeys: [.isSymbolicLinkKey]), values.isSymbolicLink == true {
+                throw ProjectWorkspaceError.unsafePath
+            }
+        }
+        return url
+    }
+
+    private func uniqueURL(named name: String) -> URL {
+        var candidate = rootURL.appendingPathComponent(name, isDirectory: true)
+        var suffix = 2
+        while fileManager.fileExists(atPath: candidate.path) {
+            candidate = rootURL.appendingPathComponent("\(name)-\(suffix)", isDirectory: true)
+            suffix += 1
+        }
+        return candidate
+    }
+
+    private static func safeName(_ input: String) -> String {
+        let characters = input.trimmingCharacters(in: .whitespacesAndNewlines).map { character -> Character in
+            character.isLetter || character.isNumber || "-_.".contains(character) ? character : "-"
+        }
+        return String(characters).trimmingCharacters(in: CharacterSet(charactersIn: ".-"))
+    }
+}

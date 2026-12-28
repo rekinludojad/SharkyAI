@@ -6,6 +6,7 @@ enum AppTab: String, Hashable {
     case coding
     case calendar
     case files
+    case projects
     case keyboard
     case settings = "privacy"
 }
@@ -307,6 +308,10 @@ private struct MainTabs: View {
             }
             Tab("Code", systemImage: "chevron.left.forwardslash.chevron.right", value: AppTab.coding) {
                 CodingWorkspaceScreen()
+                    .modifier(TabRoom())
+            }
+            Tab("Projects", systemImage: "curlybraces", value: AppTab.projects) {
+                ProjectsScreen()
                     .modifier(TabRoom())
             }
             Tab("Calendar", systemImage: "calendar", value: AppTab.calendar) {

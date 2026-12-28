@@ -36,12 +36,12 @@ struct AgentScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Agent")
-                    .font(SharkyAIFont.largeTitle)
+                    .font(Sharky AIFont.largeTitle)
                     .foregroundStyle(palette.text)
                     .padding(.top, 24)
 
-                Text("SharkyAI opens a web page and does the steps for you. You see each step. It asks you before it confirms.")
-                    .font(SharkyAIFont.subheadline)
+                Text("Sharky AI opens a web page and does the steps for you. You see each step. It asks you before it confirms.")
+                    .font(Sharky AIFont.subheadline)
                     .foregroundStyle(palette.text2)
                     .padding(.top, 8)
 
@@ -49,10 +49,10 @@ struct AgentScreen: View {
                     Toggle(isOn: $online) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Use the internet here")
-                                .font(SharkyAIFont.callout)
+                                .font(Sharky AIFont.callout)
                                 .foregroundStyle(palette.text)
-                            Text("The agent opens the web page you provide. SharkyAI still thinks on this iPhone.")
-                                .font(SharkyAIFont.footnote)
+                            Text("The agent opens the web page you provide. Sharky AI still thinks on this iPhone.")
+                                .font(Sharky AIFont.footnote)
                                 .foregroundStyle(palette.text2)
                         }
                     }
@@ -78,7 +78,7 @@ struct AgentScreen: View {
                             .padding(.horizontal, 16)
                             .padding(.vertical, 14)
                     }
-                    .font(SharkyAIFont.callout)
+                    .font(Sharky AIFont.callout)
                     .foregroundStyle(palette.text)
                     .padding(.top, 12)
 
@@ -92,15 +92,15 @@ struct AgentScreen: View {
                             }
                         } label: {
                             Label(file?.name ?? String(localized: "Use a local file"), systemImage: "paperclip")
-                                .font(SharkyAIFont.callout)
+                                .font(Sharky AIFont.callout)
                                 .foregroundStyle(palette.text)
                                 .padding(.top, 12)
                         }
                     }
 
                     if !runner.canThink {
-                        Text("SharkyAI needs Apple Intelligence for this. Turn it on in Settings, then Apple Intelligence & Siri.")
-                            .font(SharkyAIFont.footnote)
+                        Text("Sharky AI needs Apple Intelligence for this. Turn it on in Settings, then Apple Intelligence & Siri.")
+                            .font(Sharky AIFont.footnote)
                             .foregroundStyle(palette.text2)
                             .padding(.top, 12)
                     }
@@ -146,17 +146,17 @@ struct AgentScreen: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(headline)
-                        .font(SharkyAIFont.callout)
+                        .font(Sharky AIFont.callout)
                         .foregroundStyle(palette.text)
                     if !detail.isEmpty {
                         Text(detail)
-                            .font(SharkyAIFont.footnote)
+                            .font(Sharky AIFont.footnote)
                             .foregroundStyle(palette.text2)
                     }
                 }
                 Spacer(minLength: 0)
                 Text("\(runner.log.count)")
-                    .font(SharkyAIFont.monoSmall)
+                    .font(Sharky AIFont.monoSmall)
                     .foregroundStyle(palette.text2)
                     .accessibilityLabel("Steps: \(runner.log.count)")
             }
@@ -193,7 +193,7 @@ struct AgentScreen: View {
     private var headline: String {
         switch runner.phase {
         case .approval(let name):
-            String(localized: "SharkyAI wants to tap “\(name)”.")
+            String(localized: "Sharky AI wants to tap “\(name)”.")
         case .handover(let name):
             String(localized: "Your turn. Fill “\(name)” on the page, then tap Continue.")
         case .finished:

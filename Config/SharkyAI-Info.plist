@@ -13,7 +13,7 @@
 	<key>SharkyAIAppGroup</key>
 	<string>$(SHARKYAI_APP_GROUP)</string>
 	<key>SharkyAIPrivacyPolicyURL</key>
-	<string>https://github.com/pdsdm/SharkyAI/blob/main/PRIVACY.md</string>
+	<string>https://github.com/rekinludojad/SharkyAI/blob/main/PRIVACY.md</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

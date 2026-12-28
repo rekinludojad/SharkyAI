@@ -97,10 +97,10 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Sharky AI
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
-        INFOPLIST_KEY_NSFaceIDUsageDescription: SharkyAI uses Face ID to keep your chats locked.
-        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: SharkyAI shows your events and free time on this iPhone. Your calendar never leaves the device.
-        INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: SharkyAI reads and adds reminders when you ask in a chat. Your reminders never leave the device.
-        INFOPLIST_KEY_NSContactsUsageDescription: SharkyAI finds a contact when you name a person in a chat. Your contacts never leave the device.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Sharky AI uses Face ID to keep your chats locked.
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: Sharky AI shows your events and free time on this iPhone. Your calendar never leaves the device.
+        INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: Sharky AI reads and adds reminders when you ask in a chat. Your reminders never leave the device.
+        INFOPLIST_KEY_NSContactsUsageDescription: Sharky AI finds a contact when you name a person in a chat. Your contacts never leave the device.
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
