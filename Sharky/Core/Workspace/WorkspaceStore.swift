@@ -255,8 +255,15 @@ struct SharkyWorkspaceStore: Sendable {
 
         let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
         if let library = AppwrightProjectLibrary.locate(at: root) {
-            let manifest = try library.load(project.id)
-            guard !relativePath.contains("/"),
+            // Do not call ProjectStore.load here. Appwright load() reconciles all on-disk
+            // Swift files into fileOrder, which would silently adopt an orphan before
+            // the approval check. Read the persisted manifest snapshot instead.
+            let manifestURL = root.appendingPathComponent(ProjectStore.manifestName)
+            let data = try Data(contentsOf: manifestURL)
+            let manifest = try JSONDecoder().decode(Project.self, from: data)
+            guard manifest.id == project.id,
+                  library.directory(for: manifest).standardizedFileURL.resolvingSymlinksInPath() == root,
+                  !relativePath.contains("/"),
                   manifest.fileOrder.contains(relativePath) else {
                 throw SharkyWorkspaceError.fileNotInProjectManifest(relativePath)
             }
