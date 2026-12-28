@@ -38,9 +38,12 @@ struct SharkySDKSetupView: View {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(SharkyTheme.warning)
                             VStack(alignment: .leading, spacing: 5) {
-                                Text(problem.localizedDescription)
-                                    .font(.system(size: 11))
+                                Text(problem.title)
+                                    .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(SharkyTheme.primary)
+                                Text(problem.message)
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(SharkyTheme.secondary)
                                 Button("Dismiss") { library.dismissImportProblem() }
                                     .font(.system(size: 10, weight: .semibold))
                             }
@@ -172,9 +175,8 @@ struct SharkySDKSetupView: View {
                 ProgressView()
                     .tint(SharkyTheme.primary)
 
-            case .failed:
-                Button("Dismiss error") { entry.model.dismissFailure() }
-                    .buttonStyle(.bordered)
+            case .failed(let problem):
+                failureActions(entry.model, problem: problem)
 
             case .installed:
                 HStack {
@@ -226,13 +228,39 @@ struct SharkySDKSetupView: View {
                     .foregroundStyle(SharkyTheme.secondary)
             }
         case .failed(let problem):
-            Text(problem.localizedDescription)
-                .font(.system(size: 10))
-                .foregroundStyle(SharkyTheme.warning)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(problem.title)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(SharkyTheme.warning)
+                Text(problem.message)
+                    .font(.system(size: 10))
+                    .foregroundStyle(SharkyTheme.secondary)
+            }
         case .installed(let version, let bytes):
             Text("Installed\(version.map { " · \($0)" } ?? "") · \(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))")
                 .font(.system(size: 10))
                 .foregroundStyle(SharkyTheme.mint)
+        }
+    }
+
+    @ViewBuilder
+    private func failureActions(_ model: SDKSetupModel, problem: SDKProblem) -> some View {
+        switch problem.action {
+        case .signIn:
+            Button("Sign in again") { model.perform(.signIn) }
+                .buttonStyle(.bordered)
+        case .retry:
+            Button("Retry download") { model.perform(.retry) }
+                .buttonStyle(.bordered)
+        case .chooseFile:
+            Button("Choose SDK ZIP") { model.perform(.chooseFile) }
+                .buttonStyle(.bordered)
+        case .openAgreement(let url):
+            Link("Review Apple agreement", destination: url)
+                .font(.system(size: 11, weight: .semibold))
+        case .none:
+            Button("Dismiss error") { model.dismissFailure() }
+                .buttonStyle(.bordered)
         }
     }
 
