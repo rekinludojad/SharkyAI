@@ -181,8 +181,9 @@ struct SharkyLlamaAgentBackend: AgentBackend {
         if type == "tool_call",
            let name = value["name"]?.stringValue,
            !name.isEmpty,
-           case .object = value["arguments"] {
-            return .toolCall(name: name, arguments: value["arguments"]!)
+           let arguments = value["arguments"],
+           case .object = arguments {
+            return .toolCall(name: name, arguments: arguments)
         }
 
         if type == "final",
