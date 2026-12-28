@@ -1,0 +1,3 @@
+[submodule "Vendor/Appwright"]
+	path = Vendor/Appwright
+	url = https://github.com/blackpaw-studio/appwright.git
