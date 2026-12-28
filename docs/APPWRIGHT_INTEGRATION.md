@@ -31,12 +31,15 @@ SharkyAI keeps its own brand, visual system and product direction. Appwright is 
 - `SharkyLlamaAgentBackend` adapts local GGUF inference to AgentKit's backend protocol. It does not call a hosted model API or require an API key.
 - The chat host is retained for the view-model lifetime, and chat deltas are forwarded into the AgentKit UI.
 - The current chat policy is intentionally read-only: `list_files`, `read_file` and `grep_files` only. Writes, deletes, package changes, network access, build, test and run tools are not offered.
+- The chat toolbar exposes a **Propose edits** action. It runs Sharky's bounded local-GGUF multi-file planner (up to 8 context files / 16 KB, up to 5 proposed existing-file edits) and presents each file for explicit selection and preview.
+- Approved changes are applied only by `SharkyWorkspaceStore.applyApprovedChanges`: it validates relative paths and symlinks, verifies every original file still matches the proposal before the first write, writes atomically, records backups, and supports conflict-checked Undo. The chat's own AgentKit executor remains read-only.
+- AgentKit's `AgentChat` creates its `ProjectToolExecutor` internally in `makeRunner`; `AgentChatHost` does not provide a file-tool interception hook. Therefore the native `write_file` / `edit_file` tools remain disabled until a reviewed executor seam is added upstream or maintained in a reviewed fork. Do not enable them directly.
 - The builder returns an explicit unavailable result. It never reports a successful build until a real compiler adapter exists.
 - AgentKit chat history, checkpoints and Undo are presented through the upstream chat UI. This does not imply that the current restricted tool policy can modify project files.
 
 ### Remaining engineering stages
 
-1. **Agent editing:** implement a reviewed write/edit workflow and connect it to Sharky's existing proposal and approval model. Do not enable direct destructive tools as a shortcut.
+1. **Agent editing:** the chat now has a proposal companion that routes local-GGUF edits through Sharky's existing review/approval transaction. The remaining step is a native AgentKit mutation-tool executor seam that forwards `write_file` / `edit_file` proposals through this same review gate. Keep direct mutation tools disabled until that seam exists and is tested.
 2. **Host runtime:** integrate Appwright's host services and LiveContainer guest-launch extension with all required native dependencies.
 3. **Toolchain:** add the on-device SDK/toolchain installation flow and connect the real compiler/build adapter.
 4. **Build/repair loop:** route build diagnostics into a bounded repair cycle with explicit user review and safe rollback.

@@ -13,6 +13,7 @@ struct SharkyAgentKitChatView: View {
     @State private var session: AgentChatViewModel?
     @State private var host: SharkyAgentKitChatHost?
     @State private var setupError: String?
+    @State private var isShowingProposalReview = false
 
     private var selectedModelName: String {
         modelStore.selectedModel?.name ?? "No local model"
@@ -24,6 +25,14 @@ struct SharkyAgentKitChatView: View {
                 AgentChatView(model: session, features: [.chatList]) {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Close") { dismiss() }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            isShowingProposalReview = true
+                        } label: {
+                            Image(systemName: "doc.badge.plus")
+                        }
+                        .accessibilityLabel("Propose reviewed project edits")
                     }
                 } status: {
                     HStack(spacing: 8) {
@@ -57,6 +66,15 @@ struct SharkyAgentKitChatView: View {
         .tint(SharkyTheme.primary)
         .background(SharkyTheme.background.ignoresSafeArea())
         .task(perform: configure)
+        .sheet(isPresented: $isShowingProposalReview) {
+            SharkyAgentProposalReviewView(
+                library: library,
+                projectID: projectID,
+                modelStore: modelStore,
+                onFilesChanged: onFilesChanged
+            )
+            .presentationDetents([.large])
+        }
     }
 
     private func configure() {
