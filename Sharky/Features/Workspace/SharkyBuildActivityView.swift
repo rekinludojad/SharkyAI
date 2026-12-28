@@ -16,6 +16,7 @@ struct SharkyBuildActivityView: View {
     @State private var pendingCertificateData: Data?
     @State private var certificatePassword = ""
     @State private var certificateError: String?
+    @State private var certificatePasswordError: String?
 
     var body: some View {
         NavigationStack {
@@ -309,6 +310,11 @@ struct SharkyBuildActivityView: View {
                     SecureField("Password for .p12", text: $certificatePassword)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                    if let error = certificatePasswordError {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(SharkyTheme.warning)
+                    }
                     Text("The password is used only to validate and store the certificate in this iPhone's Keychain.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -324,9 +330,10 @@ struct SharkyBuildActivityView: View {
                                 )
                                 pendingCertificateData = nil
                                 certificatePassword = ""
+                                certificatePasswordError = nil
                                 isShowingCertificatePassword = false
                             } catch {
-                                certificateError = error.localizedDescription
+                                certificatePasswordError = error.localizedDescription
                             }
                         }
                     }
@@ -340,6 +347,7 @@ struct SharkyBuildActivityView: View {
                     Button("Cancel") {
                         pendingCertificateData = nil
                         certificatePassword = ""
+                        certificatePasswordError = nil
                         isShowingCertificatePassword = false
                     }
                 }
