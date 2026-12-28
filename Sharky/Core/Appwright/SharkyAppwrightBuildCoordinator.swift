@@ -70,14 +70,14 @@ private final class BuildProgressRelay: @unchecked Sendable {
     weak var owner: SharkyAppwrightBuildCoordinator?
 
     func receive(_ phase: BuildPhase) {
-        Task { @MainActor [weak owner] in owner?.receive(phase) }
+        Task { @MainActor [weak self] in self?.owner?.receive(phase) }
     }
 
     func receive(_ progress: PackageBuildProgress) {
-        Task { @MainActor [weak owner] in owner?.receive(progress) }
+        Task { @MainActor [weak self] in self?.owner?.receive(progress) }
     }
 
     func receive(_ line: String) {
-        Task { @MainActor [weak owner] in owner?.receive(line) }
+        Task { @MainActor [weak self] in self?.owner?.receive(line) }
     }
 }
