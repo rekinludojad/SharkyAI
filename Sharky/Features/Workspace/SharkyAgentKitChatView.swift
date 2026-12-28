@@ -21,7 +21,7 @@ struct SharkyAgentKitChatView: View {
     var body: some View {
         Group {
             if let session {
-                AgentChatView(model: session, features: [.chatList, .undo]) {
+                AgentChatView(model: session, features: [.chatList]) {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Close") { dismiss() }
                     }
@@ -35,6 +35,9 @@ struct SharkyAgentKitChatView: View {
                             .tracking(0.5)
                             .foregroundStyle(SharkyTheme.secondary)
                         Spacer()
+                        Text("READ ONLY")
+                            .font(.system(size: 8, weight: .bold, design: .monospaced))
+                            .foregroundStyle(SharkyTheme.accent)
                         Text("BUILD / RUN OFF")
                             .font(.system(size: 8, weight: .bold, design: .monospaced))
                             .foregroundStyle(SharkyTheme.warning)
@@ -84,7 +87,7 @@ struct SharkyAgentKitChatView: View {
                     provider: provider,
                     id: id,
                     displayName: installed?.name ?? id,
-                    contextWindow: 8_192,
+                    contextWindow: 4_096,
                     prices: nil,
                     supportsImages: false,
                     isReasoning: false
@@ -123,7 +126,7 @@ private final class SharkyAgentKitChatHost: AgentChatHost {
             provider: .custom,
             id: model.id,
             displayName: model.name,
-            contextWindow: 8_192,
+            contextWindow: 4_096,
             prices: nil,
             supportsImages: false,
             isReasoning: false
@@ -136,7 +139,7 @@ private final class SharkyAgentKitChatHost: AgentChatHost {
             provider: .custom,
             id: ref.id,
             displayName: model?.name ?? ref.id,
-            contextWindow: 8_192,
+            contextWindow: 4_096,
             prices: nil,
             supportsImages: false,
             isReasoning: false
