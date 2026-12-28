@@ -98,6 +98,29 @@ final class SharkyReviewGatedAgentBackendTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("NewView.swift").path))
     }
 
+
+    func testRejectsExistingNonSwiftProjectFiles() throws {
+        let (root, store) = try makeWorkspace()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let original = "<?xml version=\"1.0\"?><plist/>"
+        let file = root.appendingPathComponent("Info.plist")
+        try original.write(to: file, atomically: true, encoding: .utf8)
+
+        let backend = SharkyLlamaAgentBackend(
+            modelURL: root.appendingPathComponent("unused.gguf"),
+            modelID: "test-model",
+            workspaceStore: store
+        )
+        let arguments = JSONValue.object([
+            "name": .string("Info.plist"),
+            "contents": .string("<plist><dict/></plist>")
+        ])
+
+        XCTAssertThrowsError(try backend.makeProposal(toolName: "write_file", arguments: arguments))
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), original)
+    }
+
     func testRejectsAmbiguousEditInsteadOfGuessingWhichOccurrenceToReplace() throws {
         let (root, store) = try makeWorkspace()
         defer { try? FileManager.default.removeItem(at: root) }

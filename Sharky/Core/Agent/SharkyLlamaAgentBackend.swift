@@ -89,13 +89,16 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             if name == "write_file" || name == "edit_file" {
                 let responseText: String
                 do {
+                    guard let proposalHandler else {
+                        throw SharkyAgentProposalError.reviewUnavailable
+                    }
                     let change = try makeProposal(toolName: name, arguments: arguments)
                     let plan = SharkyMultiFilePlan(
                         summary: "Proposed update: \(change.relativePath)",
                         explanation: "AgentKit's \(name) request was intercepted by Sharky's review gate. No file has been changed. Inspect the proposal and explicitly approve it to apply the edit.",
                         changes: [change]
                     )
-                    proposalHandler?(plan)
+                    proposalHandler(plan)
                     responseText = "I prepared a reviewable change for \(change.relativePath). Sharky's proposal review is open; nothing has been saved yet."
                 } catch {
                     responseText = "I could not prepare a safe proposal for this file: \(error.localizedDescription). No project files were changed."
@@ -151,6 +154,7 @@ struct SharkyLlamaAgentBackend: AgentBackend {
 
         switch call {
         case .writeFile(let name, let contents):
+            try Self.requireSwiftSource(name)
             fileName = name
             original = try workspaceStore.readProjectFile(relativePath: name)
             guard original.utf8.count <= Self.maxProposedFileBytes,
@@ -160,6 +164,7 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             replacement = contents
 
         case .editFile(let name, let edits):
+            try Self.requireSwiftSource(name)
             fileName = name
             original = try workspaceStore.readProjectFile(relativePath: name)
             guard original.utf8.count <= Self.maxProposedFileBytes else {
@@ -189,6 +194,12 @@ struct SharkyLlamaAgentBackend: AgentBackend {
             proposedContent: replacement,
             approval: .required
         )
+    }
+
+    private static func requireSwiftSource(_ path: String) throws {
+        guard URL(fileURLWithPath: path).pathExtension == "swift" else {
+            throw SharkyAgentProposalError.notSwiftSource(path)
+        }
     }
 
     /// Builds a bounded prompt from AgentKit's system message, conversation and offered tool schemas.
@@ -348,6 +359,8 @@ struct SharkyLlamaAgentBackend: AgentBackend {
 
 enum SharkyAgentProposalError: LocalizedError {
     case workspaceUnavailable
+    case reviewUnavailable
+    case notSwiftSource(String)
     case invalidToolInput(String)
     case unsupportedTool(String)
     case fileTooLarge(String)
@@ -358,6 +371,10 @@ enum SharkyAgentProposalError: LocalizedError {
         switch self {
         case .workspaceUnavailable:
             "The review-gated project workspace is unavailable."
+        case .reviewUnavailable:
+            "The proposal review screen is not connected, so no change was prepared."
+        case .notSwiftSource(let path):
+            "Only existing .swift source files can be proposed by the local chat tool. Rejected: \(path)"
         case .invalidToolInput(let message):
             message
         case .unsupportedTool(let name):
