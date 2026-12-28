@@ -66,6 +66,7 @@ targets:
         product: AgentKitUI
       - framework: Vendor/Appwright/work/dist/ToolchainKit.xcframework
         embed: false
+      - sdk: IOKit.framework
     settings:
       base:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
