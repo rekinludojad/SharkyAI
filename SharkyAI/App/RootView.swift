@@ -307,7 +307,7 @@ private struct MainTabs: View {
                     .modifier(TabRoom(shows: !typing && !controller.hasConversation))
             }
             Tab("Code", systemImage: "chevron.left.forwardslash.chevron.right", value: AppTab.coding) {
-                CodingWorkspaceScreen()
+                ProjectsScreen()
                     .modifier(TabRoom())
             }
             Tab("Projects", systemImage: "curlybraces", value: AppTab.projects) {
