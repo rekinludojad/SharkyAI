@@ -17,6 +17,7 @@ struct SharkyBuildActivityView: View {
     @State private var certificatePassword = ""
     @State private var certificateError: String?
     @State private var certificatePasswordError: String?
+    @State private var isImportingCertificate = false
 
     var body: some View {
         NavigationStack {
@@ -308,36 +309,29 @@ struct SharkyBuildActivityView: View {
             Form {
                 Section("Certificate password") {
                     SecureField("Password for .p12", text: $certificatePassword)
+                        .textContentType(.password)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .privacySensitive()
+                        .submitLabel(.go)
+                        .onSubmit(importCertificate)
                     if let error = certificatePasswordError {
                         Text(error)
                             .font(.footnote)
                             .foregroundStyle(SharkyTheme.warning)
                     }
-                    Text("The password is used only to validate and store the certificate in this iPhone's Keychain.")
+                    Text("Leave this empty when the .p12 file has no password. The password is stored only with the certificate in this iPhone's Keychain.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 Section {
-                    Button("Validate and import") {
-                        guard let data = pendingCertificateData else { return }
-                        Task {
-                            do {
-                                try await SharkyRuntimeServices.shared.importCertificate(
-                                    data: data,
-                                    password: certificatePassword
-                                )
-                                pendingCertificateData = nil
-                                certificatePassword = ""
-                                certificatePasswordError = nil
-                                isShowingCertificatePassword = false
-                            } catch {
-                                certificatePasswordError = error.localizedDescription
-                            }
+                    Button(action: importCertificate) {
+                        HStack(spacing: 8) {
+                            if isImportingCertificate { ProgressView() }
+                            Text(isImportingCertificate ? "Validating certificate…" : "Validate and import")
                         }
                     }
-                    .disabled(pendingCertificateData == nil || certificatePassword.isEmpty)
+                    .disabled(pendingCertificateData == nil || isImportingCertificate)
                 }
             }
             .navigationTitle("Import signing certificate")
@@ -345,16 +339,46 @@ struct SharkyBuildActivityView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
+                        guard !isImportingCertificate else { return }
                         pendingCertificateData = nil
                         certificatePassword = ""
                         certificatePasswordError = nil
                         isShowingCertificatePassword = false
                     }
+                    .disabled(isImportingCertificate)
                 }
             }
         }
         .preferredColorScheme(.dark)
         .presentationDetents([.medium, .large])
+        .onDisappear {
+            certificatePassword = ""
+            if !isImportingCertificate {
+                pendingCertificateData = nil
+                certificatePasswordError = nil
+            }
+        }
+    }
+
+    private func importCertificate() {
+        guard !isImportingCertificate, let data = pendingCertificateData else { return }
+        isImportingCertificate = true
+        certificatePasswordError = nil
+        Task {
+            defer { isImportingCertificate = false }
+            do {
+                try await SharkyRuntimeServices.shared.importCertificate(
+                    data: data,
+                    password: certificatePassword
+                )
+                pendingCertificateData = nil
+                certificatePassword = ""
+                certificatePasswordError = nil
+                isShowingCertificatePassword = false
+            } catch {
+                certificatePasswordError = error.localizedDescription
+            }
+        }
     }
 
     private var logCard: some View {
