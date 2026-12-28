@@ -21,7 +21,7 @@ Appwright is a complete on-device iOS development environment, not just an IPA e
 
 ## Integration strategy
 
-SharkyAI keeps its own brand, visual system and product direction. Appwright is being adopted as the project model, agent UI and eventual build/runtime foundation, while Sharky owns the local inference adapter and iPhone-facing experience.
+SharkyAI keeps its own brand, visual system and product direction. Appwright supplies the managed project model, AgentKit UI, SDK setup, and compile/link/package foundation; Sharky owns the local inference adapter, review gate, and iPhone-facing experience. LiveContainer guest launch remains a separate runtime stage.
 
 ### Integrated in the current branch
 
@@ -39,18 +39,18 @@ SharkyAI keeps its own brand, visual system and product direction. Appwright is 
 - `SharkyAppwrightAgentBuilder` adapts AgentKit's `AgentBuilding` contract to Appwright's real `BuildService`. Workspace builds and AgentKit builds share one `SharkyAppwrightBuildEngine`, one `BuildService` actor/slot and one persisted build counter. Compile/link failures are mapped into AgentKit diagnostics; busy, setup, missing-SDK, restart, package and dependency outcomes remain explicit unavailable results instead of false success.
 - The build tool compiles, links and packages a temporary `.app` only. It does not launch a guest, sign, or export an IPA. The workspace Build Activity screen reports phase/package progress and diagnostics.
 - The iOS SDK manager uses Appwright's `SDKLibrary`, `SDKSetupModel`, `SDKInstaller`, `SDKIndexLoader` and `SDKLocator`. The compiler path now also links `ToolchainKit.xcframework` and includes Appwright's `Runner`, `BuildService`, `BuildPackages`, `BuildPhaseTimer`, `GuestPackager`, `Memory`, `SpawnProbe` and `ToolchainLock` source files. It downloads the pinned device SDK and Testing component from Apple's download service after an in-app sign-in, supports pause/resume/cancel, accepts a compatible Appwright slice ZIP, selects a default SDK and refuses deletion of the active default when another installed SDK could replace it.
-- The Xcode pre-build phase copies the exact 27.2 and 27.3 device index JSON files, plus the 27.3 Swift Testing component index, from the pinned submodule to the app's `SDKIndex` resources. CI verifies the copies match upstream byte-for-byte. The catalog does not define a separate 27.2 Testing component.
+- The Xcode build script stages the exact 27.2 and 27.3 device index JSON files, plus the 27.3 Swift Testing component index, from the pinned submodule into the app's `SDKIndex` resources. CI verifies the copies match upstream byte-for-byte. The catalog does not define a separate 27.2 Testing component.
 - The SDK installer and compiler now share `ToolchainLock.gate`, preventing SDK replacement while a build is using it. The Build screen invokes Appwright's `.app` build mode and stores the temporary guest app under the Appwright run directory. It does not launch the app, inject it into LiveContainer, sign it or export an IPA. This path still requires CI compilation and physical-iPhone validation before it can be called operational.
 - AgentKit chat history, checkpoints and Undo are presented through the upstream chat UI. The narrow `write_file` / `edit_file` capability is proposal-only: calls are intercepted before the upstream executor, and manifest membership, path confinement and stale contents are checked again at approval time.
 
 ### Remaining engineering stages
 
-1. **Agent editing:** existing Swift-file `write_file` / `edit_file` calls are intercepted by the local GGUF backend and routed through Sharky's review/approval transaction. New root-level app Swift sources are review-gated and registered through Sharky's guarded Appwright manifest adapter; Undo removes only the reviewed contents and corresponding manifest entry. Agent-driven delete tools remain disabled.
+1. **Agent maintenance:** review-gated replacement, exact-match edits, new root-level app Swift source creation, multi-file approval, and conflict-checked Undo are implemented. Agent-driven delete remains disabled; add it only with an equally narrow manifest-aware transaction.
 2. **Host runtime:** integrate Appwright's LiveContainer guest-launch extension and host runtime, then wire a controlled launch action.
-3. **Toolchain:** ToolchainKit, Clang resources and macro plugins are linked and staged by CI; validate the integrated compiler on a physical iPhone. The local `.app` build path is present, but not yet device-validated.
-4. **Build/repair loop:** AgentKit now receives real compile/link diagnostics from Appwright's shared BuildService. Add the bounded repair cycle that turns those diagnostics into reviewed proposals with explicit approval and rollback.
+3. **On-device toolchain validation:** ToolchainKit, Clang resources, macro plugins, and the shared Appwright compile/link/package path are connected in source. Confirm the full app build in CI and validate real compilation on a physical iPhone.
+4. **Build/repair loop:** AgentKit receives real compile/link diagnostics from Appwright's shared BuildService. Add the bounded repair cycle that turns those diagnostics into reviewed proposals with explicit approval and rollback.
 5. **Signing/export:** after the runtime is stable, add certificate import and validation, then IPA export using the user's own signing material.
-6. **Device validation:** test create → edit → build → launch → export on a physical iPhone before calling the workflow complete.
+6. **End-to-end device validation:** test create → edit → build → launch → sign/export on a physical iPhone before calling the workflow complete.
 
 The current state is a source-level integration milestone, not a finished on-device IDE. Keep the agent's capabilities narrow until each host handler is implemented and tested.
  
@@ -58,7 +58,7 @@ The current state is a source-level integration milestone, not a finished on-dev
 
 Upstream currently documents Xcode 27.2, XcodeGen, prebuilt compiler assets, Apple SDK components copied from the local Xcode installation, and additional LiveContainer dependencies. Its source build guide describes roughly 60 GB of free disk for rebuilding the compiler toolchain. A GitHub Actions runner can test the Swift package, but that alone does not prove that the full on-device compiler/runtime works.
 
-No IPA export or signing job is part of the current development workflow. The existing Sharky app build remains a separate baseline check until the Appwright host is fully wired.
+No IPA export or signing job is part of the current development workflow. CI currently checks the pinned Appwright source/notices, runs the EditRunKit package tests, and builds Sharky for a generic physical-iPhone target with the compiler resources bundled. The app-target test bundle is compile-checked with `build-for-testing`; that step does not execute the Sharky unit tests. A green CI run still does not replace physical-iPhone validation of the on-device compiler or guest runtime.
 
 ## Licensing
 
