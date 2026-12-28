@@ -1,9 +1,34 @@
 import Foundation
 
+/// A bounded text file included in the coding agent's project context.
+struct SharkyProjectContextFile: Sendable {
+    let relativePath: String
+    let content: String
+}
+
+/// A reversible record for one file written by an approved agent transaction.
+struct SharkyAppliedFileBackup: Identifiable, Sendable {
+    var id: String { relativePath }
+    let relativePath: String
+    let originalContent: String
+    let appliedContent: String
+}
+
 /// File operations for a user-selected project directory.
 /// All paths are resolved through symlinks before they are accepted.
 struct SharkyWorkspaceStore: Sendable {
     let project: SharkyProject
+
+    private let textExtensions: Set<String> = [
+        "swift", "md", "txt", "json", "yml", "yaml", "plist", "xml",
+        "html", "css", "js", "ts", "tsx", "jsx", "py", "sh", "toml",
+        "entitlements", "pbxproj", "strings", "xcconfig"
+    ]
+
+    private let excludedDirectories: Set<String> = [
+        ".git", ".build", "build", "DerivedData", "Pods", "Carthage",
+        "node_modules", "vendor", "Frameworks", ".swiftpm", "dist"
+    ]
 
     func files(in directory: URL? = nil) throws -> [SharkyProjectFile] {
         let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
@@ -32,11 +57,7 @@ struct SharkyWorkspaceStore: Sendable {
     }
 
     func readTextFile(at url: URL) throws -> String {
-        let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
-        let safeURL = url.standardizedFileURL.resolvingSymlinksInPath()
-        guard isInsideProject(safeURL, root: root) else {
-            throw SharkyWorkspaceError.fileOutsideProject
-        }
+        let safeURL = try validatedURL(for: url)
         let values = try safeURL.resourceValues(forKeys: [.isDirectoryKey])
         guard values.isDirectory != true else {
             throw SharkyWorkspaceError.unsupportedFileEncoding
@@ -49,11 +70,7 @@ struct SharkyWorkspaceStore: Sendable {
     }
 
     func writeTextFile(_ text: String, to url: URL) throws {
-        let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
-        let safeURL = url.standardizedFileURL.resolvingSymlinksInPath()
-        guard isInsideProject(safeURL, root: root) else {
-            throw SharkyWorkspaceError.fileOutsideProject
-        }
+        let safeURL = try validatedURL(for: url)
         let values = try safeURL.resourceValues(forKeys: [.isDirectoryKey])
         guard values.isDirectory != true else {
             throw SharkyWorkspaceError.unsupportedFileEncoding
@@ -61,10 +78,155 @@ struct SharkyWorkspaceStore: Sendable {
         try Data(text.utf8).write(to: safeURL, options: .atomic)
     }
 
+    /// Collect a small, deterministic, text-only slice of the project for local inference.
+    func projectContext(maxFiles: Int = 8, maxTotalBytes: Int = 16_000) throws -> [SharkyProjectContextFile] {
+        let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
+        guard FileManager.default.fileExists(atPath: root.path) else {
+            throw SharkyWorkspaceError.projectNotFound
+        }
+
+        guard let enumerator = FileManager.default.enumerator(
+            at: root,
+            includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey],
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else {
+            throw SharkyWorkspaceError.projectNotFound
+        }
+
+        var collected: [SharkyProjectContextFile] = []
+        var consumedBytes = 0
+
+        while let candidate = enumerator.nextObject() as? URL {
+            let values = try? candidate.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey])
+            if values?.isSymbolicLink == true {
+                enumerator.skipDescendants()
+                continue
+            }
+
+            if values?.isDirectory == true {
+                if excludedDirectories.contains(candidate.lastPathComponent) {
+                    enumerator.skipDescendants()
+                }
+                continue
+            }
+
+            guard textExtensions.contains(candidate.pathExtension.lowercased()) else { continue }
+            let safeURL = candidate.standardizedFileURL.resolvingSymlinksInPath()
+            guard isInsideProject(safeURL, root: root) else { continue }
+
+            let fileSize = values?.fileSize ?? 0
+            guard fileSize > 0, fileSize <= 5_000,
+                  consumedBytes + fileSize <= maxTotalBytes else { continue }
+
+            guard let text = try? readTextFile(at: safeURL),
+                  text.utf8.count <= 5_000 else { continue }
+
+            let relativePath = String(safeURL.path.dropFirst(root.path.hasSuffix("/") ? root.path.count : root.path.count + 1))
+            guard !relativePath.isEmpty else { continue }
+            collected.append(SharkyProjectContextFile(relativePath: relativePath, content: text))
+            consumedBytes += text.utf8.count
+
+            if collected.count >= maxFiles { break }
+        }
+
+        return collected.sorted {
+            let lhsPriority = contextPriority($0.relativePath)
+            let rhsPriority = contextPriority($1.relativePath)
+            if lhsPriority != rhsPriority { return lhsPriority < rhsPriority }
+            return $0.relativePath.localizedStandardCompare($1.relativePath) == .orderedAscending
+        }
+    }
+
+    /// Apply only explicitly approved edits. Existing contents are checked before any write.
+    /// If one write fails, all earlier writes in this transaction are restored.
+    func applyApprovedChanges(_ changes: [SharkyFileChange]) throws -> [SharkyAppliedFileBackup] {
+        let approved = changes.filter { $0.approval == .approved && $0.hasChanges }
+        guard !approved.isEmpty else { throw SharkyWorkspaceError.noApprovedChanges }
+
+        var seenPaths = Set<String>()
+        var prepared: [(change: SharkyFileChange, url: URL)] = []
+        for change in approved {
+            guard seenPaths.insert(change.relativePath).inserted else {
+                throw SharkyWorkspaceError.duplicateChangePath
+            }
+            let url = try validatedRelativeURL(change.relativePath)
+            let current = try readTextFile(at: url)
+            guard current == change.originalContent else {
+                throw SharkyWorkspaceError.projectChangedSincePlan(change.relativePath)
+            }
+            prepared.append((change, url))
+        }
+
+        var backups: [SharkyAppliedFileBackup] = []
+        do {
+            for item in prepared {
+                try writeTextFile(item.change.proposedContent, to: item.url)
+                backups.append(
+                    SharkyAppliedFileBackup(
+                        relativePath: item.change.relativePath,
+                        originalContent: item.change.originalContent,
+                        appliedContent: item.change.proposedContent
+                    )
+                )
+            }
+        } catch {
+            for backup in backups.reversed() {
+                if let url = try? validatedRelativeURL(backup.relativePath) {
+                    try? writeTextFile(backup.originalContent, to: url)
+                }
+            }
+            throw SharkyWorkspaceError.transactionFailed(error.localizedDescription)
+        }
+        return backups
+    }
+
+    /// Restore the previous version only if no one has changed the applied file since.
+    func rollback(_ backups: [SharkyAppliedFileBackup]) throws {
+        for backup in backups.reversed() {
+            let url = try validatedRelativeURL(backup.relativePath)
+            let current = try readTextFile(at: url)
+            guard current == backup.appliedContent else {
+                throw SharkyWorkspaceError.rollbackConflict(backup.relativePath)
+            }
+            try writeTextFile(backup.originalContent, to: url)
+        }
+    }
+
+    private func validatedRelativeURL(_ relativePath: String) throws -> URL {
+        let components = relativePath.split(separator: "/", omittingEmptySubsequences: false)
+        guard !relativePath.isEmpty,
+              !relativePath.hasPrefix("/"),
+              !relativePath.contains("\\"),
+              !relativePath.contains("\0"),
+              components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+            throw SharkyWorkspaceError.fileOutsideProject
+        }
+        let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
+        let candidate = URL(fileURLWithPath: relativePath, relativeTo: root).standardizedFileURL
+        return try validatedURL(for: candidate)
+    }
+
+    private func validatedURL(for url: URL) throws -> URL {
+        let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
+        let safeURL = url.standardizedFileURL.resolvingSymlinksInPath()
+        guard isInsideProject(safeURL, root: root) else {
+            throw SharkyWorkspaceError.fileOutsideProject
+        }
+        return safeURL
+    }
+
     private func isInsideProject(_ candidate: URL, root: URL) -> Bool {
         let candidatePath = candidate.standardizedFileURL.resolvingSymlinksInPath().path
         let rootPath = root.standardizedFileURL.resolvingSymlinksInPath().path
         let rootPrefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
         return candidatePath == rootPath || candidatePath.hasPrefix(rootPrefix)
+    }
+
+    private func contextPriority(_ path: String) -> Int {
+        let name = URL(fileURLWithPath: path).lastPathComponent.lowercased()
+        if ["readme.md", "project.yml", "package.swift", "info.plist"].contains(name) { return 0 }
+        if name.hasSuffix(".swift") { return 1 }
+        if name.hasSuffix(".yml") || name.hasSuffix(".yaml") || name.hasSuffix(".json") { return 2 }
+        return 3
     }
 }

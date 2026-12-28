@@ -18,6 +18,10 @@ struct SharkyWorkspaceView: View {
     @State private var proposal: SharkyCodingEditDraft?
     @State private var isGeneratingProposal = false
     @State private var editorErrorMessage: String?
+    @State private var projectPlan: SharkyMultiFilePlan?
+    @State private var selectedProjectChangePaths: Set<String> = []
+    @State private var isPlanningProject = false
+    @State private var lastAppliedBackups: [SharkyAppliedFileBackup] = []
     @AppStorage("Sharky.workspace.bookmark") private var savedProjectBookmark: Data = Data()
 
     private var store: SharkyWorkspaceStore? {
@@ -373,6 +377,10 @@ struct SharkyWorkspaceView: View {
                 .padding(.vertical, 6)
             }
 
+            Section {
+                projectAgentPanel
+            }
+
             Section("Files") {
                 if files.isEmpty {
                     ContentUnavailableView("No files", systemImage: "doc", description: Text("This project folder is empty."))
@@ -396,6 +404,197 @@ struct SharkyWorkspaceView: View {
         .scrollContentBackground(.hidden)
         .background(SharkyTheme.background)
         .task { refreshFiles() }
+    }
+
+    private var projectAgentPanel: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 7) {
+                Image(systemName: "brain.head.profile")
+                    .foregroundStyle(SharkyTheme.accent)
+                Text("PROJECT CODING AGENT")
+                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    .tracking(0.9)
+                    .foregroundStyle(SharkyTheme.secondary)
+                Spacer()
+                Text("MULTI-FILE")
+                    .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(SharkyTheme.mint)
+            }
+
+            TextField("Describe a change across this project…", text: $agentPrompt, axis: .vertical)
+                .font(.system(size: 12))
+                .lineLimit(2...4)
+                .foregroundStyle(SharkyTheme.primary)
+                .tint(SharkyTheme.accent)
+                .padding(11)
+                .background(SharkyTheme.elevated, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+
+            Button {
+                Task { await generateProjectPlan() }
+            } label: {
+                HStack(spacing: 8) {
+                    if isPlanningProject {
+                        ProgressView().tint(SharkyTheme.background)
+                    } else {
+                        Image(systemName: "sparkles")
+                    }
+                    Text(isPlanningProject ? "ANALYZING PROJECT" : "PLAN PROJECT CHANGES")
+                    Spacer()
+                    Image(systemName: "arrow.right")
+                }
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(SharkyTheme.background)
+                .padding(.horizontal, 13)
+                .frame(height: 39)
+                .background(SharkyTheme.primary, in: Capsule())
+            }
+            .buttonStyle(SharkyPressStyle())
+            .disabled(isPlanningProject || agentPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || modelStore.selectedModel == nil || hasUnsavedChanges)
+
+            if modelStore.selectedModel == nil {
+                Text("Select a downloaded GGUF model in Models to enable project-wide planning.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(SharkyTheme.secondary)
+            } else {
+                Text("Sharky reads a limited set of source files. Nothing is changed until you approve the selected edits.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(SharkyTheme.secondary)
+            }
+
+            if let projectPlan {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(projectPlan.summary)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(SharkyTheme.primary)
+                    Text(projectPlan.explanation)
+                        .font(.system(size: 10))
+                        .foregroundStyle(SharkyTheme.secondary)
+
+                    ForEach(projectPlan.changes) { change in
+                        Button {
+                            if selectedProjectChangePaths.contains(change.relativePath) {
+                                selectedProjectChangePaths.remove(change.relativePath)
+                            } else {
+                                selectedProjectChangePaths.insert(change.relativePath)
+                            }
+                        } label: {
+                            HStack(alignment: .top, spacing: 9) {
+                                Image(systemName: selectedProjectChangePaths.contains(change.relativePath) ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(selectedProjectChangePaths.contains(change.relativePath) ? SharkyTheme.mint : SharkyTheme.secondary)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(change.relativePath)
+                                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                        .foregroundStyle(SharkyTheme.primary)
+                                        .multilineTextAlignment(.leading)
+                                    Text("\(change.originalContent.split(separator: "\n", omittingEmptySubsequences: false).count) → \(change.proposedContent.split(separator: "\n", omittingEmptySubsequences: false).count) lines")
+                                        .font(.system(size: 9, design: .monospaced))
+                                        .foregroundStyle(SharkyTheme.secondary)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(SharkyTheme.background, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    HStack(spacing: 12) {
+                        Button("Discard plan") {
+                            self.projectPlan = nil
+                            selectedProjectChangePaths = []
+                        }
+                        .foregroundStyle(SharkyTheme.secondary)
+                        Spacer()
+                        Button("Apply \(selectedProjectChangePaths.count) edits") {
+                            applySelectedProjectChanges()
+                        }
+                        .fontWeight(.semibold)
+                        .foregroundStyle(SharkyTheme.mint)
+                        .disabled(selectedProjectChangePaths.isEmpty)
+                    }
+                    .font(.system(size: 10))
+                }
+                .padding(12)
+                .background(SharkyTheme.elevated, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(SharkyTheme.line, lineWidth: 1))
+            }
+
+            if !lastAppliedBackups.isEmpty {
+                Button {
+                    rollbackLastProjectChanges()
+                } label: {
+                    Label("Undo last project change", systemImage: "arrow.uturn.backward")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(SharkyTheme.warning)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(12)
+        .background(SharkyTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(SharkyTheme.line, lineWidth: 1))
+    }
+
+    private func generateProjectPlan() async {
+        let request = agentPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !request.isEmpty, let store, let model = modelStore.selectedModel else { return }
+        guard !hasUnsavedChanges else {
+            errorMessage = "Save or discard the open editor changes before planning a project-wide edit."
+            return
+        }
+
+        isPlanningProject = true
+        projectPlan = nil
+        selectedProjectChangePaths = []
+        defer { isPlanningProject = false }
+
+        do {
+            let context = try store.projectContext()
+            guard !context.isEmpty else {
+                throw SharkyMultiFileAgentError.noProjectFiles
+            }
+            let plan = try await SharkyMultiFileCodingAgent().propose(
+                request: request,
+                context: context,
+                model: model
+            )
+            projectPlan = plan
+            selectedProjectChangePaths = Set(plan.changes.map(\.relativePath))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func applySelectedProjectChanges() {
+        guard let store, let projectPlan else { return }
+        let approved = projectPlan.changes
+            .filter { selectedProjectChangePaths.contains($0.relativePath) }
+            .map { change -> SharkyFileChange in
+                var approvedChange = change
+                approvedChange.approval = .approved
+                return approvedChange
+            }
+
+        do {
+            lastAppliedBackups = try store.applyApprovedChanges(approved)
+            self.projectPlan = nil
+            selectedProjectChangePaths = []
+            refreshFiles()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func rollbackLastProjectChanges() {
+        guard let store else { return }
+        do {
+            try store.rollback(lastAppliedBackups)
+            lastAppliedBackups = []
+            refreshFiles()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private var emptyState: some View {

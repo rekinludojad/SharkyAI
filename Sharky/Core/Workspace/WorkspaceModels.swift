@@ -37,12 +37,25 @@ enum SharkyWorkspaceError: LocalizedError {
     case projectNotFound
     case fileOutsideProject
     case unsupportedFileEncoding
+    case noApprovedChanges
+    case duplicateChangePath
+    case projectChangedSincePlan(String)
+    case transactionFailed(String)
+    case rollbackConflict(String)
 
     var errorDescription: String? {
         switch self {
         case .projectNotFound: "The project folder could not be found."
         case .fileOutsideProject: "The selected file is outside the project folder."
         case .unsupportedFileEncoding: "This file is not valid UTF-8 text."
+        case .noApprovedChanges: "Select at least one proposed edit before applying the plan."
+        case .duplicateChangePath: "The plan contains the same file more than once. No files were changed."
+        case .projectChangedSincePlan(let path):
+            "The file \(path) changed after the plan was generated. Review the project again before applying."
+        case .transactionFailed(let reason):
+            "The project edit failed and Sharky attempted to restore earlier files. \(reason)"
+        case .rollbackConflict(let path):
+            "Sharky did not undo \(path) because it has changed since the agent applied it."
         }
     }
 }
