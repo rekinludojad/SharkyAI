@@ -21,7 +21,7 @@ Appwright is a complete on-device iOS development environment, not just an IPA e
 
 ## Integration strategy
 
-SharkyAI keeps its own brand, visual system and product direction. Appwright supplies the managed project model, AgentKit UI, SDK setup, and compile/link/package foundation; Sharky owns the local inference adapter, review gate, and iPhone-facing experience. LiveContainer guest launch remains a separate runtime stage.
+SharkyAI keeps its own brand, visual system and product direction. Appwright supplies the managed project model, AgentKit UI, SDK setup, compile/link/package foundation and LiveContainer runtime; Sharky owns the local inference adapter, review gate, run controls and iPhone-facing experience.
 
 ### Integrated in the current branch
 
@@ -43,16 +43,22 @@ SharkyAI keeps its own brand, visual system and product direction. Appwright sup
 - The SDK installer and compiler now share `ToolchainLock.gate`, preventing SDK replacement while a build is using it. The Build screen invokes Appwright's `.app` build mode and stores the temporary guest app under the Appwright run directory. It does not launch the app, inject it into LiveContainer, sign it or export an IPA. This path still requires CI compilation and physical-iPhone validation before it can be called operational.
 - AgentKit chat history, checkpoints and Undo are presented through the upstream chat UI. The narrow `write_file` / `edit_file` capability is proposal-only: calls are intercepted before the upstream executor, and manifest membership, path confinement and stale contents are checked again at approval time.
 
+- Appwright's `LiveContainerShared` framework, `ZSign` dynamic library and `LiveProcess.appex` are now declared as Sharky XcodeGen targets. The host-side `LCRuntimeHost` Objective-C shim and bridging header are linked into the app target, and the LiveContainer privacy/URL metadata is added to the generated app and extension plists.
+- `SharkyLiveContainerRuntime` adapts Appwright's signing and guest-host controller to a narrow Sharky API. It installs the temporary build output with Appwright's `GuestInstaller`, signs and verifies it with the imported identity, then hosts the guest scene in Sharky. The MVP intentionally omits Appwright's advanced guest automation, screenshots, tests, and notification handling.
+- The Build Activity screen now exposes an on-device `.p12` picker and password sheet. `P12FileReader` performs the coordinated, size-limited read; the embedded ZSign reader validates the certificate; `CertificateKeychain` stores the certificate/password pair through a Sharky-specific Keychain service with `WhenUnlockedThisDeviceOnly` accessibility. No certificate bytes or password are sent to GitHub or logged.
+- The Run button is shown only after a successful temporary `.app` build. It checks for a valid imported certificate and an embedded LiveProcess extension before installing/signing/launching. The user can stop the guest by dismissing the hosted scene.
+- This runtime and import integration is source-wired, not yet validated on a physical iPhone. The current CI run must compile the new native targets and app target before the integration can be treated as buildable.
+
 ### Remaining engineering stages
 
 1. **Agent maintenance:** review-gated replacement, exact-match edits, new root-level app Swift source creation, multi-file approval, and conflict-checked Undo are implemented. Agent-driven delete remains disabled; add it only with an equally narrow manifest-aware transaction.
-2. **Host runtime:** integrate Appwright's LiveContainer guest-launch extension and host runtime, then wire a controlled launch action.
-3. **On-device toolchain validation:** ToolchainKit, Clang resources, macro plugins, and the shared Appwright compile/link/package path are connected in source. Confirm the full app build in CI and validate real compilation on a physical iPhone.
+2. **Native build validation:** confirm the complete app, LiveContainer framework, ZSign library and LiveProcess extension compile in CI; then validate the on-device Swift compiler on a physical iPhone.
+3. **Guest runtime validation:** verify certificate import, guest install, signing, first-scene presentation, stop and relaunch on a physical iPhone. Fix any entitlements, signing or iOS-version constraints discovered there.
 4. **Build/repair loop:** AgentKit receives real compile/link diagnostics from Appwright's shared BuildService. Add the bounded repair cycle that turns those diagnostics into reviewed proposals with explicit approval and rollback.
-5. **Signing/export:** after the runtime is stable, add certificate import and validation, then IPA export using the user's own signing material.
-6. **End-to-end device validation:** test create → edit → build → launch → sign/export on a physical iPhone before calling the workflow complete.
+5. **IPA export:** only after guest launch and signing are stable, integrate Appwright's IPA exporter and a user-facing export flow.
+6. **End-to-end device validation:** test create → edit → build → run → stop → export on a physical iPhone before calling the workflow complete.
 
-The current state is a source-level integration milestone, not a finished on-device IDE. Keep the agent's capabilities narrow until each host handler is implemented and tested.
+The current state is a source-level integration milestone, not a finished on-device IDE. The guest runtime and certificate import code have not yet passed CI or physical-device validation. Keep the agent's capabilities narrow until each host handler is implemented and tested.
  
 ## Toolchain and build constraints
 
