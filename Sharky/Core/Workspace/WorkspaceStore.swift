@@ -27,7 +27,8 @@ struct SharkyWorkspaceStore: Sendable {
 
     private let excludedDirectories: Set<String> = [
         ".git", ".build", "build", "DerivedData", "Pods", "Carthage",
-        "node_modules", "vendor", "Frameworks", ".swiftpm", "dist"
+        "node_modules", "vendor", "Frameworks", ".swiftpm", "dist",
+        ".app", ".framework", ".xcassets", ".bundle", ".xcarchive"
     ]
 
     func files(in directory: URL? = nil) throws -> [SharkyProjectFile] {
@@ -88,7 +89,7 @@ struct SharkyWorkspaceStore: Sendable {
         guard let enumerator = FileManager.default.enumerator(
             at: root,
             includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            options: [.skipsHiddenFiles]
         ) else {
             throw SharkyWorkspaceError.projectNotFound
         }
@@ -121,7 +122,9 @@ struct SharkyWorkspaceStore: Sendable {
             guard let text = try? readTextFile(at: safeURL),
                   text.utf8.count <= 5_000 else { continue }
 
-            let relativePath = String(safeURL.path.dropFirst(root.path.hasSuffix("/") ? root.path.count : root.path.count + 1))
+            let rootPrefix = root.path.hasSuffix("/") ? root.path : root.path + "/"
+            guard safeURL.path.hasPrefix(rootPrefix) else { continue }
+            let relativePath = String(safeURL.path.dropFirst(rootPrefix.count))
             guard !relativePath.isEmpty else { continue }
             collected.append(SharkyProjectContextFile(relativePath: relativePath, content: text))
             consumedBytes += text.utf8.count
@@ -182,13 +185,29 @@ struct SharkyWorkspaceStore: Sendable {
 
     /// Restore the previous version only if no one has changed the applied file since.
     func rollback(_ backups: [SharkyAppliedFileBackup]) throws {
+        var prepared: [(backup: SharkyAppliedFileBackup, url: URL)] = []
         for backup in backups.reversed() {
             let url = try validatedRelativeURL(backup.relativePath)
             let current = try readTextFile(at: url)
             guard current == backup.appliedContent else {
                 throw SharkyWorkspaceError.rollbackConflict(backup.relativePath)
             }
-            try writeTextFile(backup.originalContent, to: url)
+            prepared.append((backup, url))
+        }
+
+        var restored: [SharkyAppliedFileBackup] = []
+        do {
+            for item in prepared {
+                try writeTextFile(item.backup.originalContent, to: item.url)
+                restored.append(item.backup)
+            }
+        } catch {
+            for backup in restored.reversed() {
+                if let item = prepared.first(where: { $0.backup.relativePath == backup.relativePath }) {
+                    try? writeTextFile(backup.appliedContent, to: item.url)
+                }
+            }
+            throw SharkyWorkspaceError.transactionFailed(error.localizedDescription)
         }
     }
 

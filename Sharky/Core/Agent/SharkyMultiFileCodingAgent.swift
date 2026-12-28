@@ -20,6 +20,7 @@ struct SharkyMultiFileCodingAgent {
     ) async throws -> SharkyMultiFilePlan {
         guard !context.isEmpty else { throw SharkyMultiFileAgentError.noProjectFiles }
         guard context.count <= 8 else { throw SharkyMultiFileAgentError.contextTooLarge }
+        guard request.utf8.count <= 3_000 else { throw SharkyMultiFileAgentError.requestTooLong }
 
         let contextByPath = Dictionary(uniqueKeysWithValues: context.map { ($0.relativePath, $0.content) })
         let sourceContext = context.map { file in
@@ -125,6 +126,7 @@ struct SharkyMultiFileCodingAgent {
 enum SharkyMultiFileAgentError: LocalizedError {
     case noProjectFiles
     case contextTooLarge
+    case requestTooLong
     case tooManyEdits
     case invalidEditPath
     case invalidResponse
@@ -136,6 +138,8 @@ enum SharkyMultiFileAgentError: LocalizedError {
             "Sharky could not find supported text source files in this project."
         case .contextTooLarge:
             "The selected project context is too large. Try a smaller project folder."
+        case .requestTooLong:
+            "Keep the project-wide instruction under 3,000 characters so the local model has room for source code."
         case .tooManyEdits:
             "The local model proposed too many files. Ask for a smaller, more focused change."
         case .invalidEditPath:

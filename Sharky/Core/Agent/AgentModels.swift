@@ -61,3 +61,12 @@ struct SharkyFileChange: Identifiable, Codable, Hashable, Sendable {
 
     var hasChanges: Bool { originalContent != proposedContent }
 }
+
+
+/// A project-wide proposal. Every change remains pending until explicitly approved.
+struct SharkyMultiFilePlan: Identifiable, Sendable {
+    let id = UUID()
+    let summary: String
+    let explanation: String
+    let changes: [SharkyFileChange]
+}

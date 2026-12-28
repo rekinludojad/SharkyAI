@@ -3,6 +3,8 @@ import LlamaSwift
 
 /// llama.cpp inference adapter. Model files stay in Application Support and are never bundled in the IPA.
 struct SharkyLlamaEngine {
+    private static let backendLock = NSLock()
+
     func generate(prompt: String, modelURL: URL, maximumTokens: Int = 1_800) async throws -> String {
         guard FileManager.default.fileExists(atPath: modelURL.path) else {
             throw SharkyLlamaEngineError.modelFileMissing
@@ -25,6 +27,8 @@ struct SharkyLlamaEngine {
         modelPath: String,
         maximumTokens: Int
     ) throws -> String {
+        Self.backendLock.lock()
+        defer { Self.backendLock.unlock() }
         llama_backend_init()
         defer { llama_backend_free() }
 
