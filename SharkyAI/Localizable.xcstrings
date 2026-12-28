@@ -10665,6 +10665,23 @@
           }
         }
       }
+    },
+    "Build and edit native iOS projects on this iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea y edita proyectos nativos de iOS en este iPhone"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twórz i edytuj natywne projekty iOS na tym iPhonie"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
