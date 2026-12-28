@@ -114,7 +114,7 @@ struct SharkyWorkspaceView: View {
                         library: library,
                         projectID: project.id,
                         modelStore: modelStore,
-                        onFilesChanged: refreshFiles
+                        onFilesChanged: refreshProjectFromAppwright
                     )
                     .presentationDetents([.large])
                 } else {
