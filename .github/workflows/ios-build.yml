@@ -76,6 +76,10 @@ jobs:
           test -s "$APP_PATH/ResourceDir/libclang_rt.ios.a.lzfse"
           test -d "$APP_PATH/ResourceDir/clang/include"
           test -s "$APP_PATH/Frameworks/libSwiftInProcPluginServer.dylib"
+          test -d "$APP_PATH/Frameworks/LiveContainerShared.framework"
+          test -s "$APP_PATH/Frameworks/ZSign.dylib"
+          test -d "$APP_PATH/Frameworks/OpenSSL.framework"
+          test -d "$APP_PATH/PlugIns/LiveProcess.appex"
           test -d "$APP_PATH/Samples"
 
       - name: Compile Sharky tests for iPhone
