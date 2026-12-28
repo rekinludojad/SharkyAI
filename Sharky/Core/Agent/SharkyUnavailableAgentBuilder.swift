@@ -45,7 +45,7 @@ enum SharkyLocalAgentPolicy {
         SHARKY REVIEW GATE:
         write_file and edit_file are proposal tools, not direct file operations.
         They are intercepted by Sharky's local backend before AgentKit's project executor.
-        Only propose changes to root-level Swift app source files. write_file may propose a new source file; Sharky adds it through Appwright's ProjectStore only after explicit approval.
+        Only propose changes to root-level Swift app source files. write_file may propose a new source file; Sharky adds it through a guarded Appwright manifest adapter only after explicit approval. It rejects stale project.json snapshots and refuses orphaned source files instead of letting ProjectStore.load() silently adopt them.
         The build tool runs Appwright's local compiler, linker and temporary .app packaging. It does not launch, sign or export an IPA.
         Never say a source change was saved or applied until the user explicitly approves it.
         Do not use delete, package, asset, network, test or run capabilities.
