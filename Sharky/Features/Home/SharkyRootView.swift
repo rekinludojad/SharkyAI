@@ -26,7 +26,7 @@ struct SharkyRootView: View {
                     case .projects: SharkyWorkspaceView(modelStore: modelStore, pendingProjectPrompt: $pendingProjectPrompt, onInstallSDK: { showSDKSetup = true })
                     case .models: SharkyModelsView(modelStore: modelStore)
                     case .activity:
-                        ContentUnavailableView("Build activity", systemImage: "waveform.path", description: Text("Build logs and agent actions will appear here when the build engine is connected."))
+                        ContentUnavailableView("Build activity", systemImage: "waveform.path", description: Text("Build output and agent actions are available from the project workspace. Open a project to inspect its local build results."))
                             .foregroundStyle(SharkyTheme.secondary)
                     }
                 }
