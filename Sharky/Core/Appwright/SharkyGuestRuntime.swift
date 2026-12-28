@@ -135,21 +135,23 @@ final class SharkyRuntimeServices {
     }
 
     func refresh() {
-        let certificate = try? keychain.load()
-        hasCertificate = certificate != nil
-        if let certificate, case .teamId(let id) = runtime.readSigner(certificate) {
-            teamID = id
-        } else {
+        guard let certificate = try? keychain.load(),
+              let certificate,
+              case .teamId(let id) = runtime.readSigner(certificate),
+              !id.isEmpty else {
+            hasCertificate = false
             teamID = nil
+            return
         }
+        hasCertificate = true
+        teamID = id
     }
 
     func importCertificate(data: Data, password: String) async throws {
         guard data.count <= 256 * 1024 else { throw SharkyRuntimeError.certificateTooLarge }
         guard PFXShape.looksLikePFX(data) else { throw SharkyRuntimeError.notPKCS12 }
         let certificate = ImportedCertificate(p12: data, password: password)
-        let reader = runtime
-        let result = await Task.detached { reader.readSigner(certificate) }.value
+        let result = runtime.readSigner(certificate)
         switch result {
         case .teamId(let id) where !id.isEmpty:
             try keychain.save(certificate)
@@ -278,7 +280,6 @@ final class SharkyGuestRunCoordinator {
                     self?.controller = nil
                 case .exited:
                     self?.status = "App closed."
-                    self?.controller = nil
                 }
             }
         } catch {
