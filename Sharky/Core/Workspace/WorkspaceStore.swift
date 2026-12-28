@@ -1,3 +1,4 @@
+import AgentKit
 import Foundation
 
 /// A bounded text file included in the coding agent's project context.
@@ -25,13 +26,26 @@ struct SharkyWorkspaceStore: Sendable {
         "entitlements", "pbxproj", "strings", "xcconfig"
     ]
 
-    private let excludedDirectories: Set<String> = [
-        ".git", ".build", "build", "DerivedData", "Pods", "Carthage",
-        "node_modules", "vendor", "Frameworks", ".swiftpm", "dist", "agent",
-        ".app", ".framework", ".xcassets", ".bundle", ".xcarchive"
-    ]
+    private var excludedDirectories: Set<String> {
+        var names: Set<String> = [
+            ".git", ".build", "build", "DerivedData", "Pods", "Carthage",
+            "node_modules", "vendor", "Frameworks", ".swiftpm", "dist",
+            ".app", ".framework", ".xcassets", ".bundle", ".xcarchive"
+        ]
+        if isAppwrightManagedProject { names.insert("agent") }
+        return names
+    }
 
-    private let appwrightManagedFiles: Set<String> = ["project.json", "last-build.json", "last-launch.json", "Packages.resolved"]
+    private var appwrightManagedFiles: Set<String> {
+        isAppwrightManagedProject ? ["project.json", "last-build.json", "last-launch.json", "Packages.resolved"] : []
+    }
+
+    private var isAppwrightManagedProject: Bool {
+        let manifestURL = project.rootURL.appendingPathComponent(ProjectStore.manifestName)
+        guard let data = try? Data(contentsOf: manifestURL),
+              let manifest = try? JSONDecoder().decode(Project.self, from: data) else { return false }
+        return manifest.id == project.id
+    }
 
     func files(in directory: URL? = nil) throws -> [SharkyProjectFile] {
         let root = project.rootURL.standardizedFileURL.resolvingSymlinksInPath()
@@ -48,7 +62,10 @@ struct SharkyWorkspaceStore: Sendable {
 
         return try urls
             .filter { isInsideProject($0, root: root) }
-            .filter { !appwrightManagedFiles.contains($0.lastPathComponent) }
+            .filter { url in
+                let parent = url.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
+                return !(parent == root && appwrightManagedFiles.contains(url.lastPathComponent))
+            }
             .filter { url in
                 guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey]), values.isDirectory == true else { return true }
                 return !excludedDirectories.contains(url.lastPathComponent)
@@ -118,8 +135,9 @@ struct SharkyWorkspaceStore: Sendable {
                 continue
             }
 
-            guard !appwrightManagedFiles.contains(candidate.lastPathComponent),
-                  textExtensions.contains(candidate.pathExtension.lowercased()) else { continue }
+            let parent = candidate.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
+            let isManagedRootFile = parent == root && appwrightManagedFiles.contains(candidate.lastPathComponent)
+            guard !isManagedRootFile, textExtensions.contains(candidate.pathExtension.lowercased()) else { continue }
             let safeURL = candidate.standardizedFileURL.resolvingSymlinksInPath()
             guard isInsideProject(safeURL, root: root) else { continue }
 

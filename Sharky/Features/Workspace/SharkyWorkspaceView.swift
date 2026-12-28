@@ -779,7 +779,7 @@ struct SharkyWorkspaceView: View {
             }
             let didStartAccess = url.startAccessingSecurityScopedResource()
             hasSecurityScopedAccess = didStartAccess
-            project = SharkyProject(name: url.lastPathComponent, rootURL: url)
+            project = projectDescriptor(for: url)
             directoryURLs = []
             selectedFile = nil
             fileContents = ""
@@ -812,13 +812,23 @@ struct SharkyWorkspaceView: View {
                 savedProjectBookmark = try url.bookmarkData()
             }
             hasSecurityScopedAccess = url.startAccessingSecurityScopedResource()
-            project = SharkyProject(name: url.lastPathComponent, rootURL: url)
+            project = projectDescriptor(for: url)
             directoryURLs = []
             refreshFiles()
         } catch {
             savedProjectBookmark = Data()
             errorMessage = "The saved project folder is no longer available. Please open it again."
         }
+    }
+
+
+    private func projectDescriptor(for url: URL) -> SharkyProject {
+        let manifestURL = url.appendingPathComponent(ProjectStore.manifestName)
+        if let data = try? Data(contentsOf: manifestURL),
+           let manifest = try? JSONDecoder().decode(Project.self, from: data) {
+            return SharkyProject(id: manifest.id, name: manifest.name, rootURL: url)
+        }
+        return SharkyProject(name: url.lastPathComponent, rootURL: url)
     }
 
     private func releaseProjectAccess() {
