@@ -67,6 +67,7 @@ enum KeyboardLanguage: String, Codable, CaseIterable, Identifiable {
     case english
     case spanish
     case catalan
+    case polish
 
     var id: Self { self }
 
@@ -76,6 +77,7 @@ enum KeyboardLanguage: String, Codable, CaseIterable, Identifiable {
         case .english: String(localized: "English", bundle: Rewriter.bundle)
         case .spanish: String(localized: "Spanish", bundle: Rewriter.bundle)
         case .catalan: String(localized: "Catalan", bundle: Rewriter.bundle)
+        case .polish: String(localized: "Polish", bundle: Rewriter.bundle)
         }
     }
 }
