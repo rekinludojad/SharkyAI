@@ -28,6 +28,8 @@ jobs:
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: '26.6'
+      - name: Test workspace diff engine
+        run: bash Tests/run-workspace-diff-tests.sh
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
