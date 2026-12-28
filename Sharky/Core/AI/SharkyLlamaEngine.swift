@@ -22,6 +22,20 @@ struct SharkyLlamaEngine {
         }.value
     }
 
+    /// Caps output to the remaining context so decoding never writes past n_ctx.
+    static func boundedGenerationTokens(
+        promptTokenCount: Int,
+        contextTokenLimit: Int,
+        requestedMaximum: Int
+    ) -> Int {
+        guard promptTokenCount >= 0,
+              contextTokenLimit > promptTokenCount,
+              requestedMaximum > 0 else {
+            return 0
+        }
+        return min(requestedMaximum, contextTokenLimit - promptTokenCount)
+    }
+
     private static func generateSynchronously(
         prompt: String,
         modelPath: String,
@@ -91,6 +105,14 @@ struct SharkyLlamaEngine {
               promptTokens.count <= Int(contextParams.n_batch) else {
             throw SharkyLlamaEngineError.promptTooLarge
         }
+        let generationLimit = Self.boundedGenerationTokens(
+            promptTokenCount: promptTokens.count,
+            contextTokenLimit: Int(contextParams.n_ctx),
+            requestedMaximum: maximumTokens
+        )
+        guard generationLimit > 0 else {
+            throw SharkyLlamaEngineError.promptTooLarge
+        }
 
         var batch = llama_batch_init(Int32(contextParams.n_batch), 0, 1)
         defer { llama_batch_free(batch) }
@@ -119,7 +141,7 @@ struct SharkyLlamaEngine {
         var generatedBytes: [UInt8] = []
         var currentPosition = batch.n_tokens
 
-        for _ in 0..<maximumTokens {
+        for _ in 0..<generationLimit {
             guard let logits = llama_get_logits_ith(context, batch.n_tokens - 1) else {
                 throw SharkyLlamaEngineError.generationFailed
             }
