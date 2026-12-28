@@ -67,7 +67,7 @@ struct SharkyLlamaAgentBackend: AgentBackend {
         let output = try await SharkyLlamaEngine().generate(
             prompt: prompt,
             modelURL: modelURL,
-            maximumTokens: 4_096
+            maximumTokens: nil
         )
         let response = Self.decodeResponse(output, allowedToolNames: Set(tools.map(\.name)))
 
