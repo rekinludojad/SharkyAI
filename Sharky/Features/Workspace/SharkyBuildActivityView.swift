@@ -101,7 +101,7 @@ struct SharkyBuildActivityView: View {
             Text("Build \(project.name)")
                 .font(.system(size: 22, weight: .semibold, design: .rounded))
                 .foregroundStyle(SharkyTheme.primary)
-            Text("This runs Swift compilation, linking and temporary .app packaging on this iPhone. It does not launch the app, sign it or export an IPA.")
+            Text("Compile and package a temporary .app locally. After importing your certificate, Sharky can install it into the embedded LiveContainer runtime and launch it here. IPA export is a later step.")
                 .font(.system(size: 11))
                 .lineSpacing(3)
                 .foregroundStyle(SharkyTheme.secondary)
