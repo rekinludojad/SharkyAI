@@ -23,7 +23,9 @@ struct SharkyAgentKitChatView: View {
     }
 
     var body: some View {
-        Group {
+        let pendingProposalReady = relay.pendingProposal != nil && session?.chat.isBusy == false
+        let shouldShowProposalReview = isShowingProposalReview || pendingProposalReady
+        return Group {
             if let session {
                 AgentChatView(model: session, features: [.chatList]) {
                     ToolbarItem(placement: .topBarLeading) {
@@ -75,7 +77,7 @@ struct SharkyAgentKitChatView: View {
         .background(SharkyTheme.background.ignoresSafeArea())
         .task(perform: configure)
         .sheet(isPresented: Binding(
-            get: { isShowingProposalReview || relay.pendingProposal != nil },
+            get: { shouldShowProposalReview },
             set: { isPresented in
                 if !isPresented {
                     isShowingProposalReview = false
