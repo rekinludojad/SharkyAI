@@ -17,7 +17,7 @@ concurrency:
 jobs:
   device-build:
     name: Build Sharky and Appwright engine for iPhone
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 75
     steps:
       - name: Checkout
@@ -98,7 +98,7 @@ jobs:
 
   appwright-core-tests:
     name: Test Appwright editing and build core
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - name: Checkout pinned Appwright source
