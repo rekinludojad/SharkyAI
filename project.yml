@@ -44,6 +44,24 @@ targets:
       base:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+
+  SharkyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SharkyTests
+    dependencies:
+      - target: Sharky
+      - package: AppwrightEditRunKit
+        product: EditRunKit
+      - package: AgentKit
+        product: AgentKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.sharky.ios.tests
+        PRODUCT_NAME: SharkyTests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   Sharky:
     build:
@@ -51,3 +69,6 @@ schemes:
         Sharky: all
     run:
       config: Debug
+    test:
+      targets:
+        - SharkyTests
