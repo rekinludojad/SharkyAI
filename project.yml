@@ -147,7 +147,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(SHARKYAI_BUNDLE_PREFIX)
-        PRODUCT_NAME: SharkyAI
+        PRODUCT_NAME: Sharky
         INFOPLIST_KEY_CFBundleDisplayName: Sharky AI
         INFOPLIST_KEY_SharkyAIAppGroup: $(SHARKYAI_APP_GROUP)
         CODE_SIGN_ENTITLEMENTS: Config/SharkyAI.entitlements
@@ -157,7 +157,7 @@ targets:
         OTHER_LDFLAGS: ["-lc++"]
         CLANG_CXX_LANGUAGE_STANDARD: gnu++20
     entitlements:
-      path: Sharky/Sharky.entitlements
+      path: Config/SharkyAI.entitlements
       properties:
         com.apple.developer.kernel.increased-memory-limit: true
     postCompileScripts:
