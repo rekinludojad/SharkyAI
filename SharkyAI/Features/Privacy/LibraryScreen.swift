@@ -3,6 +3,7 @@ import SwiftUI
 struct LibraryScreen: View {
     let library: LocalLibrary
     var onPick: ((LibraryFile) -> Void)?
+    var onOpenWorkspace: (() -> Void)?
 
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -100,6 +101,13 @@ struct LibraryScreen: View {
                     }
                     .buttonStyle(CircleIconButtonStyle())
                     .accessibilityLabel(grid ? "Show as a list" : "Show as a grid")
+                }
+                if let onOpenWorkspace {
+                    Button(action: onOpenWorkspace) {
+                        Image(systemName: "chevron.left.forwardslash.chevron.right")
+                    }
+                    .buttonStyle(CircleIconButtonStyle())
+                    .accessibilityLabel("Open coding workspace")
                 }
                 if working {
                     ProgressView()
