@@ -1,0 +1,53 @@
+name: Sharky AI CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sharkyai-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Check Xcode version
+        run: xcodebuild -version
+
+      - name: Cache llama.cpp framework
+        uses: actions/cache@v4
+        with:
+          path: Vendor/llama.xcframework
+          key: sharkyai-llama-${{ hashFiles('scripts/build-llama.sh') }}
+
+      - name: Build llama.cpp
+        run: |
+          brew install cmake
+          ./scripts/build-llama.sh
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Validate generated project
+        run: |
+          test -d SharkyAI.xcodeproj
+          xcodebuild -list -project SharkyAI.xcodeproj
+
+      - name: Run unit tests
+        run: |
+          xcodebuild test \
+            -project SharkyAI.xcodeproj \
+            -scheme SharkyAI \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+            CODE_SIGNING_ALLOWED=NO

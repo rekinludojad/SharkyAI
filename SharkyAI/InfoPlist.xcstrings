@@ -1,0 +1,94 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharky AI"
+          }
+        }
+      }
+    },
+    "CFBundleTypeName": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet stylów Sharky AI"
+          }
+        }
+      }
+    },
+    "UTTypeDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet stylów Sharky AI"
+          }
+        }
+      }
+    },
+    "NSAlarmKitUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharky AI ustawia alarmy i minutniki, gdy poprosisz o to w czacie i naciśniesz przycisk „Zezwól”."
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharky AI używa Face ID, aby chronić Twoje rozmowy."
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharky AI wyświetla wydarzenia i wolny czas z kalendarza na tym iPhonie. Twoje wydarzenia nigdy nie opuszczają urządzenia."
+          }
+        }
+      }
+    },
+    "NSRemindersFullAccessUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharky AI odczytuje i dodaje przypomnienia, gdy poprosisz o to w czacie. Twoje przypomnienia nigdy nie opuszczają urządzenia."
+          }
+        }
+      }
+    },
+    "NSContactsUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharky AI wyszukuje kontakt, gdy podasz imię osoby w czacie. Twoje kontakty nigdy nie opuszczają urządzenia."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

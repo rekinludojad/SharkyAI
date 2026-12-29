@@ -1,0 +1,233 @@
+import SwiftUI
+import WebKit
+
+struct AgentScreen: View {
+    @Environment(\.palette) private var palette
+    @AppStorage(SettingsKey.agentOnline) private var online = false
+    @State private var runner = AgentRunner()
+    @State private var site = ""
+    @State private var task = ""
+    @State private var file: LibraryFile?
+    @State private var slide = 0.0
+    @FocusState private var focused: Bool
+
+    private var address: URL? {
+        AgentBrowser.address(from: site)
+    }
+
+    private var canStart: Bool {
+        address != nil && !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && runner.canThink
+    }
+
+    var body: some View {
+        ZStack {
+            palette.background.ignoresSafeArea()
+            if runner.phase == .idle {
+                setup
+            } else {
+                session
+            }
+        }
+        .animation(Motion.soft, value: runner.phase)
+        .sensoryFeedback(.impact, trigger: runner.log.count)
+    }
+
+    private var setup: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Agent")
+                    .font(SharkyAIFont.largeTitle)
+                    .foregroundStyle(palette.text)
+                    .padding(.top, 24)
+
+                Text("Sharky AI opens a web page and does the steps for you. You see each step. It asks you before it confirms.")
+                    .font(SharkyAIFont.subheadline)
+                    .foregroundStyle(palette.text2)
+                    .padding(.top, 8)
+
+                card {
+                    Toggle(isOn: $online) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Use the internet here")
+                                .font(SharkyAIFont.callout)
+                                .foregroundStyle(palette.text)
+                            Text("The agent opens the web page you provide. Sharky AI still thinks on this iPhone.")
+                                .font(SharkyAIFont.footnote)
+                                .foregroundStyle(palette.text2)
+                        }
+                    }
+                    .toggleStyle(MetalToggleStyle())
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 13)
+                }
+                .padding(.top, 24)
+
+                if online {
+                    card {
+                        TextField("Web address", text: $site)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($focused)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 52)
+                        Divider().overlay(palette.line)
+                        TextField("What to do. Example: a table for 2 on Friday at 21:00, name Ana", text: $task, axis: .vertical)
+                            .lineLimit(3...6)
+                            .focused($focused)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 14)
+                    }
+                    .font(SharkyAIFont.callout)
+                    .foregroundStyle(palette.text)
+                    .padding(.top, 12)
+
+                    if !LocalLibrary.shared.files.isEmpty {
+                        Menu {
+                            ForEach(LocalLibrary.shared.files) { document in
+                                Button(document.name, systemImage: "doc.text") { file = document }
+                            }
+                            if file != nil {
+                                Button("Remove file", systemImage: "xmark") { file = nil }
+                            }
+                        } label: {
+                            Label(file?.name ?? String(localized: "Use a local file"), systemImage: "paperclip")
+                                .font(SharkyAIFont.callout)
+                                .foregroundStyle(palette.text)
+                                .padding(.top, 12)
+                        }
+                    }
+
+                    if !runner.canThink {
+                        Text("Sharky AI needs Apple Intelligence for this. Turn it on in Settings, then Apple Intelligence & Siri.")
+                            .font(SharkyAIFont.footnote)
+                            .foregroundStyle(palette.text2)
+                            .padding(.top, 12)
+                    }
+
+                    ShrinkButton("Start") {
+                        guard let address else { return }
+                        focused = false
+                        runner.start(task: task, at: address, file: file)
+                    }
+                    .disabled(!canStart)
+                    .padding(.top, 20)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
+        }
+        .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var session: some View {
+        VStack(spacing: 0) {
+            AgentWebView(webView: runner.browser.webView)
+                .clipShape(.rect(cornerRadius: Radius.medium, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.medium, style: .continuous)
+                        .strokeBorder(palette.line, lineWidth: 1)
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+
+            panel
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
+        }
+    }
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if runner.phase == .working {
+                    LiveDot(color: palette.text)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(headline)
+                        .font(SharkyAIFont.callout)
+                        .foregroundStyle(palette.text)
+                    if !detail.isEmpty {
+                        Text(detail)
+                            .font(SharkyAIFont.footnote)
+                            .foregroundStyle(palette.text2)
+                    }
+                }
+                Spacer(minLength: 0)
+                Text("\(runner.log.count)")
+                    .font(SharkyAIFont.monoSmall)
+                    .foregroundStyle(palette.text2)
+                    .accessibilityLabel("Steps: \(runner.log.count)")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            switch runner.phase {
+            case .approval:
+                VStack(spacing: 4) {
+                    MetalSlider(title: String(localized: "Slide to allow"), done: String(localized: "Allowed"), value: $slide, holds: .milliseconds(500)) {
+                        slide = 0
+                        runner.answer(true)
+                    }
+                    .id(runner.log.count)
+                    Button("Stop") { runner.answer(false) }
+                        .buttonStyle(QuietButtonStyle())
+                }
+            case .handover:
+                HStack(spacing: 12) {
+                    Button("Stop") { runner.stop() }
+                        .buttonStyle(QuietButtonStyle())
+                    Button("Continue") { runner.answer(true) }
+                        .buttonStyle(PrimaryButtonStyle())
+                }
+            case .working:
+                Button("Stop") { runner.stop() }
+                    .buttonStyle(QuietButtonStyle())
+            case .finished, .stopped, .idle:
+                Button("Close") { runner.reset() }
+                    .buttonStyle(QuietButtonStyle())
+            }
+        }
+    }
+
+    private var headline: String {
+        switch runner.phase {
+        case .approval(let name):
+            String(localized: "Sharky AI wants to tap “\(name)”.")
+        case .handover(let name):
+            String(localized: "Your turn. Fill “\(name)” on the page, then tap Continue.")
+        case .finished:
+            String(localized: "Done")
+        case .stopped:
+            String(localized: "Stopped")
+        case .working, .idle:
+            runner.log.last?.text ?? String(localized: "Opening the page")
+        }
+    }
+
+    private var detail: String {
+        switch runner.phase {
+        case .finished(let message), .stopped(let message):
+            message
+        case .approval, .handover:
+            ""
+        case .working, .idle:
+            runner.log.last?.detail ?? ""
+        }
+    }
+
+    private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 0, content: content)
+            .background(palette.surface, in: .rect(cornerRadius: Radius.medium, style: .continuous))
+    }
+}
+
+private struct AgentWebView: UIViewRepresentable {
+    let webView: WKWebView
+
+    func makeUIView(context: Context) -> WKWebView {
+        webView
+    }
+
+    func updateUIView(_ view: WKWebView, context: Context) {}
+}

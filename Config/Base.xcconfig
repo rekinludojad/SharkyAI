@@ -1,0 +1,6 @@
+DEVELOPMENT_TEAM =
+SHARKYAI_BUNDLE_PREFIX = com.rekinludojad.sharkyai
+SHARKYAI_APP_GROUP = group.$(SHARKYAI_BUNDLE_PREFIX)
+MARKETING_VERSION = 0.1
+
+#include? "Local.xcconfig"
