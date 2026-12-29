@@ -105,6 +105,7 @@ targets:
         copy:
           destination: frameworks
       - target: LiveProcess
+      - target: SharkyAIKeyboard
     info:
       path: BuildSupport/Generated/Sharky-Info.plist
       properties:
@@ -165,6 +166,35 @@ targets:
         shell: /bin/bash
         script: exec "${SRCROOT}/Vendor/Appwright/scripts/bundle-resources.sh"
         basedOnDependencyAnalysis: false
+
+  SharkyAIKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SharkyAIKeyboard
+      - path: Rewrite
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Config/SharkyAIKeyboard.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Config/SharkyAIKeyboard-Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Sharky AI
+        LD_RUNPATH_SEARCH_PATHS:
+          - $(inherited)
+          - "@executable_path/Frameworks"
+          - "@executable_path/../../Frameworks"
+        PRODUCT_BUNDLE_IDENTIFIER: $(SHARKYAI_BUNDLE_PREFIX).keyboard
+        PRODUCT_NAME: $(TARGET_NAME)
+        SKIP_INSTALL: YES
+        SUPPORTED_PLATFORMS: iphoneos iphonesimulator
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_EMIT_LOC_STRINGS: YES
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: 1
 
   SharkyTests:
     type: bundle.unit-test
