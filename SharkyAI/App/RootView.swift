@@ -283,6 +283,7 @@ private struct OpenedPack: Identifiable {
     let pack: StylePack
 }
 
+@MainActor
 private struct MainTabs: View {
     var controller: ChatController
     @Binding var tab: AppTab
@@ -293,6 +294,11 @@ private struct MainTabs: View {
     @State private var compact = false
     @State private var typing = false
     @State private var reading = false
+    @State private var appwrightModelStore = SharkyModelStore()
+    @State private var pendingProjectPrompt: String?
+    @State private var showingWorkspace = false
+    @State private var showingSDKSetup = false
+    @State private var sdkLibrary = SharkyAppwrightSDKLibrary.make()
 
     private var showsBar: Bool {
         !typing && !reading && !(tab == .chat && controller.hasConversation)
@@ -310,7 +316,7 @@ private struct MainTabs: View {
             }
             Tab("Files", systemImage: "folder", value: AppTab.files) {
                 NavigationStack {
-                    LibraryScreen(library: .shared)
+                    LibraryScreen(library: .shared, onOpenWorkspace: { showingWorkspace = true })
                         .modifier(TabRoom())
                 }
                 .environment(controller)
@@ -334,6 +340,14 @@ private struct MainTabs: View {
             }
         }
         .tint(palette.text)
+        .sheet(isPresented: $showingWorkspace) {
+            SharkyWorkspaceView(modelStore: appwrightModelStore, pendingProjectPrompt: $pendingProjectPrompt, onInstallSDK: { showingSDKSetup = true })
+                .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showingSDKSetup) {
+            SharkySDKSetupView(library: sdkLibrary)
+                .preferredColorScheme(.dark)
+        }
         .environment(\.tabBarCompact, tab == .keyboard ? nil : $compact)
         .overlay(alignment: .bottom) {
             if showsBar, tab != .chat {
