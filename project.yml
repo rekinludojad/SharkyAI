@@ -157,6 +157,9 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Vendor/Appwright/host/Sources/Runtime/LCRuntime-Bridging.h
         OTHER_LDFLAGS: ["-lc++"]
         CLANG_CXX_LANGUAGE_STANDARD: gnu++20
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_EMIT_LOC_STRINGS: YES
     entitlements:
       path: Config/SharkyAI.entitlements
       properties:
@@ -194,6 +197,9 @@ targets:
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         SWIFT_EMIT_LOC_STRINGS: YES
         SWIFT_VERSION: "5.0"
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_EMIT_LOC_STRINGS: YES
         TARGETED_DEVICE_FAMILY: 1
 
   SharkyTests:
