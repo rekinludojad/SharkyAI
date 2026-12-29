@@ -6,6 +6,9 @@ options:
   developmentLanguage: en
   createIntermediateGroups: true
   defaultSourceDirectoryType: syncedFolder
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
 settings:
   base:
     PRODUCT_BUNDLE_IDENTIFIER: app.sharky.ios
@@ -44,6 +47,8 @@ targets:
     platform: iOS
     sources:
       - path: Sharky
+      - path: SharkyAI
+      - path: Rewrite
       - path: LICENSE
         buildPhase: resources
       - path: NOTICE
@@ -125,8 +130,27 @@ targets:
         NSFaceIDUsageDescription: Apps you build in Sharky can use Face ID to confirm it is you when they ask.
         NSMotionUsageDescription: Apps you build in Sharky can use your device's motion data when they ask.
         NSLocalNetworkUsageDescription: Apps you build in Sharky can connect to devices on your local network when you allow it.
+        SharkyAIAppGroup: $(SHARKYAI_APP_GROUP)
+        SharkyAIPrivacyPolicyURL: https://github.com/rekinludojad/SharkyAI/blob/main/PRIVACY.md
+        BGTaskSchedulerPermittedIdentifiers:
+          - $(SHARKYAI_BUNDLE_PREFIX).workflows.refresh
+        UIBackgroundModes: [fetch]
+        NSAlarmKitUsageDescription: Sharky AI sets alarms and timers when you ask in a chat and tap Allow.
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleLocalizations: [en, es, pl]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: $(SHARKYAI_BUNDLE_PREFIX).stylepack
+            UTTypeDescription: Sharky AI style pack
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [sharkyai]
     settings:
       base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(SHARKYAI_BUNDLE_PREFIX)
+        PRODUCT_NAME: SharkyAI
+        INFOPLIST_KEY_CFBundleDisplayName: Sharky AI
+        INFOPLIST_KEY_SharkyAIAppGroup: $(SHARKYAI_APP_GROUP)
+        CODE_SIGN_ENTITLEMENTS: Config/SharkyAI.entitlements
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         SWIFT_OBJC_BRIDGING_HEADER: Vendor/Appwright/host/Sources/Runtime/LCRuntime-Bridging.h
