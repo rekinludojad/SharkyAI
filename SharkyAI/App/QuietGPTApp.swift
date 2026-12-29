@@ -7,6 +7,7 @@ struct SharkyAIApp: App {
     @State private var store: ChatStoreResult?
 
     init() {
+        SpawnProbe.exitIfChild()
         UNUserNotificationCenter.current().delegate = WorkflowNotificationDelegate.shared
         _store = State(initialValue: UIApplication.shared.isProtectedDataAvailable ? ChatStore.open() : nil)
         let group = StyleStore.group.flatMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }
