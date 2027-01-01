@@ -93,6 +93,9 @@ struct SharkyWorkspaceView: View {
                         Button("Open project folder", systemImage: "folder.badge.plus") {
                             isImporting = true
                         }
+                        Button("Open from a project file", systemImage: "doc.badge.plus") {
+                            isImportingProjectFile = true
+                        }
                     } label: {
                         Image(systemName: "plus.circle")
                     }
@@ -163,6 +166,12 @@ struct SharkyWorkspaceView: View {
                 allowedContentTypes: [.folder],
                 allowsMultipleSelection: false,
                 onCompletion: importFolder
+            )
+            .fileImporter(
+                isPresented: $isImportingProjectFile,
+                allowedContentTypes: [.item],
+                allowsMultipleSelection: false,
+                onCompletion: importProjectFile
             )
             .alert("Workspace", isPresented: Binding(
                 get: { errorMessage != nil },
@@ -837,9 +846,9 @@ struct SharkyWorkspaceView: View {
                     .buttonStyle(SharkyPressStyle())
 
                     Button {
-                        isImporting = true
+                        isImportingProjectFile = true
                     } label: {
-                        Label("Open existing folder", systemImage: "folder.badge.plus")
+                        Label("Open from Files", systemImage: "doc.badge.plus")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(SharkyTheme.primary)
                             .frame(maxWidth: .infinity)
@@ -847,6 +856,10 @@ struct SharkyWorkspaceView: View {
                             .background(SharkyTheme.elevated, in: Capsule())
                     }
                     .buttonStyle(SharkyPressStyle())
+                    Text("Choose a project file such as Package.swift, project.yml or README.md. Sharky will open its containing folder, so you do not need to select a folder.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(SharkyTheme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if !managedProjects.isEmpty {
@@ -1023,6 +1036,36 @@ struct SharkyWorkspaceView: View {
             fileContents = ""
             originalContents = ""
             refreshFiles()
+        case .failure(let error):
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Let the user select a file inside the project and resolve its parent folder.
+    private func importProjectFile(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let fileURL = urls.first else { return }
+            let folderURL = fileURL.deletingLastPathComponent()
+            releaseProjectAccess()
+            let didStartAccess = folderURL.startAccessingSecurityScopedResource()
+            do {
+                savedProjectBookmark = try folderURL.bookmarkData()
+                hasSecurityScopedAccess = didStartAccess
+                project = projectDescriptor(for: folderURL)
+                directoryURLs = []
+                selectedFile = nil
+                fileContents = ""
+                originalContents = ""
+                managedProjects = AppwrightProjectLibrary().list()
+                refreshFiles()
+                if files.isEmpty {
+                    errorMessage = "The selected file's folder could not be read as a project. Choose a file located directly inside the project folder, such as Package.swift, project.yml or README.md."
+                }
+            } catch {
+                if didStartAccess { folderURL.stopAccessingSecurityScopedResource() }
+                errorMessage = "Sharky could not open the selected file's folder: \(error.localizedDescription)"
+            }
         case .failure(let error):
             errorMessage = error.localizedDescription
         }
