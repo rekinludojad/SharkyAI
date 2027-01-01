@@ -771,14 +771,27 @@ struct SharkyWorkspaceView: View {
 
         do {
             let context = try store.projectContext(matching: request, maxTotalBytes: 32_000)
-            guard !context.isEmpty else {
-                throw SharkyMultiFileAgentError.noProjectFiles
+            let agent = SharkyMultiFileCodingAgent()
+            let plan: SharkyMultiFilePlan
+
+            if context.isEmpty {
+                guard let project, let library = appwrightLibrary else {
+                    throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
+                }
+                let manifestFileOrder = try library.persistedFileOrder(for: project.id)
+                plan = try await agent.proposeNewProject(
+                    request: request,
+                    model: model,
+                    manifestFileOrder: manifestFileOrder
+                )
+            } else {
+                plan = try await agent.propose(
+                    request: request,
+                    context: context,
+                    model: model
+                )
             }
-            let plan = try await SharkyMultiFileCodingAgent().propose(
-                request: request,
-                context: context,
-                model: model
-            )
+
             projectPlan = plan
             selectedProjectChangePaths = Set(plan.changes.map(\.relativePath))
         } catch {
