@@ -779,37 +779,7 @@ struct SharkyWorkspaceView: View {
                 guard let project, let library = appwrightLibrary else {
                     throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
                 }
-                let manifestFileOrder = try library.persistedFileOrder(for: project.id)
-                plan = try await agent.proposeNewProject(
-                    request: request,
-                    model: model,
-                    manifestFileOrder: manifestFileOrder
-                )
-            } else {
-                plan = try await agent.propose(
-                    request: request,
-                    context: context,
-                    model: model
-                )
-            }
-
-            if context.isEmpty {
-                // A brand-new project was explicitly requested from the Build prompt.
-                // Apply the generated starter sources directly, keep an undo snapshot,
-                // and immediately hand the project to Appwright's real build engine.
-                let generatedChanges = plan.changes.map { change -> SharkyFileChange in
-                    var approvedChange = change
-                    approvedChange.approval = .approved
-                    return approvedChange
-                }
-                lastAppliedBackups = try store.applyApprovedChanges(generatedChanges)
-                projectPlan = nil
-                selectedProjectChangePaths = []
-                refreshProjectFromAppwright()
-
-                let generatedProject = try library.load(project.id)
-                await buildCoordinator.build(project: generatedProject)
-                isShowingBuildActivity = true
+                try await applyGeneratedProjectPlan(plan, library: library, projectID: project.id)
             } else {
                 // Changes to an existing project remain review-gated.
                 projectPlan = plan
@@ -819,6 +789,51 @@ struct SharkyWorkspaceView: View {
             errorMessage = error.localizedDescription
         }
     }
+    private func generateAppleProjectPlan() async {
+        guard let project, let library = appwrightLibrary else {
+            errorMessage = SharkyWorkspaceError.appwrightProjectRequiredForCreation.localizedDescription
+            return
+        }
+
+        isPlanningProject = true
+        defer { isPlanningProject = false }
+
+        do {
+            let existingFileNames = try library.persistedFileOrder(for: project.id)
+            let plan = try await SharkyAppleCodingAgent().proposeNewProject(
+                instruction: agentPrompt,
+                existingFileNames: existingFileNames
+            )
+            try await applyGeneratedProjectPlan(plan, library: library, projectID: project.id)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// The user explicitly asked Sharky to create a new app. Write its generated sources
+    /// as one guarded transaction, retain rollback data, then immediately start Appwright.
+    private func applyGeneratedProjectPlan(
+        _ plan: SharkyMultiFilePlan,
+        library: AppwrightProjectLibrary,
+        projectID: UUID
+    ) async throws {
+        guard let store else { throw SharkyWorkspaceError.projectNotFound }
+        let generatedChanges = plan.changes.map { change -> SharkyFileChange in
+            var approvedChange = change
+            approvedChange.approval = .approved
+            return approvedChange
+        }
+
+        lastAppliedBackups = try store.applyApprovedChanges(generatedChanges)
+        projectPlan = nil
+        selectedProjectChangePaths = []
+        refreshProjectFromAppwright()
+
+        let generatedProject = try library.load(projectID)
+        await buildCoordinator.build(project: generatedProject)
+        isShowingBuildActivity = true
+    }
+
     private func applySelectedProjectChanges() {
         guard let store, let projectPlan else { return }
         let approved = projectPlan.changes
@@ -1002,11 +1017,10 @@ struct SharkyWorkspaceView: View {
 
             if modelStore.selectedModel != nil {
                 Task { await generateProjectPlan() }
-            } else if SharkyAppleCodingAgent().isAvailable,
-                      let firstSource = files.first(where: { !$0.isDirectory && $0.fileExtension == "swift" }) {
-                open(firstSource)
-                agentPrompt = request
-                Task { await generateProposal(for: firstSource) }
+            } else if SharkyAppleCodingAgent().isAvailable {
+                Task { await generateAppleProjectPlan() }
+            } else {
+                errorMessage = "To create a complete app, select a local GGUF model or enable Apple Intelligence."
             }
         } catch {
             errorMessage = error.localizedDescription
