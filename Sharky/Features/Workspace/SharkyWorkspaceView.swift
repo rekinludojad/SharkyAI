@@ -851,7 +851,80 @@ struct SharkyWorkspaceView: View {
         let generatedProject = try library.load(projectID)
         // Present the activity surface before compilation so the user can watch live phases and logs.
         isShowingBuildActivity = true
-        await buildCoordinator.build(project: generatedProject)
+        await Task.yield()
+        await buildAndRepairProject(generatedProject, library: library)
+    }
+
+    /// Run the real build and give the local coding model a bounded opportunity to repair
+    /// compiler/linker diagnostics. Each retry is a new guarded transaction with rollback data.
+    private func buildAndRepairProject(
+        _ initialProject: Project,
+        library: AppwrightProjectLibrary
+    ) async {
+        await buildCoordinator.build(project: initialProject)
+        guard let model = modelStore.selectedModel else { return }
+
+        for attempt in 1...3 {
+            guard let outcome = buildCoordinator.outcome,
+                  outcome.status == .compileFailed || outcome.status == .linkFailed else {
+                break
+            }
+
+            var diagnosticLines = outcome.diagnosticsForModel.map { diagnostic in
+                "\(diagnostic.file ?? "Project"):\(diagnostic.line): \(diagnostic.message)"
+            }
+            if let message = outcome.modelMessage ?? outcome.message, !message.isEmpty {
+                diagnosticLines.append(message)
+            }
+            guard !diagnosticLines.isEmpty else { break }
+
+            buildCoordinator.noteAgentRepair("Automatic repair attempt \(attempt)/3: analyzing build diagnostics…")
+            let repairRequest = """
+            The most recent Appwright iOS build failed. Fix the compile or linker errors below.
+            Make the smallest coherent changes to the existing project sources. Do not remove features
+            or weaken validation just to silence an error. Return only complete replacements for files
+            that actually need changes.
+
+            BUILD DIAGNOSTICS:
+            \(diagnosticLines.joined(separator: "\n"))
+            """
+
+            do {
+                let currentProject = try library.load(initialProject.id)
+                let workspaceStore = SharkyWorkspaceStore(
+                    project: SharkyProject(
+                        id: currentProject.id,
+                        name: currentProject.name,
+                        rootURL: library.directory(for: currentProject)
+                    )
+                )
+                let context = try workspaceStore.projectContext(
+                    matching: repairRequest,
+                    maxTotalBytes: 32_000
+                )
+                let plan = try await SharkyMultiFileCodingAgent().propose(
+                    request: repairRequest,
+                    context: context,
+                    model: model
+                )
+                let approvedChanges = plan.changes.map { change -> SharkyFileChange in
+                    var approvedChange = change
+                    approvedChange.approval = .approved
+                    return approvedChange
+                }
+                let backups = try workspaceStore.applyApprovedChanges(approvedChanges)
+                lastAppliedBackups.append(contentsOf: backups)
+                refreshProjectFromAppwright()
+
+                buildCoordinator.noteAgentRepair("Applied \(backups.count) targeted source repair(s). Rebuilding…")
+                let updatedProject = try library.load(initialProject.id)
+                await buildCoordinator.build(project: updatedProject)
+            } catch {
+                buildCoordinator.noteAgentRepair("Automatic repair stopped: \(error.localizedDescription)")
+                errorMessage = "The build failed and Sharky could not complete its automatic repair: \(error.localizedDescription)"
+                break
+            }
+        }
     }
 
     private func applySelectedProjectChanges() {
