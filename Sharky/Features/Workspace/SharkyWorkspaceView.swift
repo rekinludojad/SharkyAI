@@ -757,7 +757,7 @@ struct SharkyWorkspaceView: View {
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(SharkyTheme.line, lineWidth: 1))
     }
 
-    private func generateProjectPlan() async {
+    private func generateProjectPlan(isInitialCreation: Bool = false) async {
         let request = agentPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !request.isEmpty, let store, let model = modelStore.selectedModel else { return }
         guard !hasUnsavedChanges else {
@@ -775,15 +775,24 @@ struct SharkyWorkspaceView: View {
             let agent = SharkyMultiFileCodingAgent()
             let plan: SharkyMultiFilePlan
 
-            if context.isEmpty {
+            if isInitialCreation || context.isEmpty {
                 guard let project, let library = appwrightLibrary else {
                     throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
                 }
                 let manifestFileOrder = try library.persistedFileOrder(for: project.id)
+                let scaffoldFiles = try manifestFileOrder
+                    .filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "swift" }
+                    .map { relativePath in
+                        SharkyProjectContextFile(
+                            relativePath: relativePath,
+                            content: try store.readProjectFile(relativePath: relativePath)
+                        )
+                    }
                 plan = try await agent.proposeNewProject(
                     request: request,
                     model: model,
-                    manifestFileOrder: manifestFileOrder
+                    manifestFileOrder: manifestFileOrder,
+                    scaffoldFiles: scaffoldFiles
                 )
             } else {
                 plan = try await agent.propose(
@@ -793,7 +802,7 @@ struct SharkyWorkspaceView: View {
                 )
             }
 
-            if context.isEmpty {
+            if isInitialCreation || context.isEmpty {
                 guard let project, let library = appwrightLibrary else {
                     throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
                 }
@@ -809,7 +818,7 @@ struct SharkyWorkspaceView: View {
     }
 
     private func generateAppleProjectPlan() async {
-        guard let project, let library = appwrightLibrary else {
+        guard let project, let library = appwrightLibrary, let store else {
             errorMessage = SharkyWorkspaceError.appwrightProjectRequiredForCreation.localizedDescription
             return
         }
@@ -819,9 +828,18 @@ struct SharkyWorkspaceView: View {
 
         do {
             let existingFileNames = try library.persistedFileOrder(for: project.id)
+            let scaffoldFiles = try existingFileNames
+                .filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "swift" }
+                .map { relativePath in
+                    SharkyProjectContextFile(
+                        relativePath: relativePath,
+                        content: try store.readProjectFile(relativePath: relativePath)
+                    )
+                }
             let plan = try await SharkyAppleCodingAgent().proposeNewProject(
                 instruction: agentPrompt,
-                existingFileNames: existingFileNames
+                existingFileNames: existingFileNames,
+                existingFiles: scaffoldFiles
             )
             try await applyGeneratedProjectPlan(plan, library: library, projectID: project.id)
         } catch {
@@ -1113,7 +1131,7 @@ struct SharkyWorkspaceView: View {
             managedProjects = library.list()
 
             if modelStore.selectedModel != nil {
-                Task { await generateProjectPlan() }
+                Task { await generateProjectPlan(isInitialCreation: true) }
             } else if SharkyAppleCodingAgent().isAvailable {
                 Task { await generateAppleProjectPlan() }
             } else {
