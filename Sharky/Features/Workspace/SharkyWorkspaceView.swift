@@ -810,7 +810,7 @@ struct SharkyWorkspaceView: View {
             } else {
                 // Changes to an existing project remain review-gated.
                 projectPlan = plan
-                selectedProjectChangePaths = Set(plan.changes.map(\\.relativePath))
+                selectedProjectChangePaths = Set(plan.changes.map(\.relativePath))
             }
         } catch {
             errorMessage = error.localizedDescription
