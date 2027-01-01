@@ -188,6 +188,7 @@ struct SharkyAIPanel: View {
         case .english: "EN"
         case .spanish: "ES"
         case .catalan: "CA"
+        case .polish: "PL"
         }
     }
 
