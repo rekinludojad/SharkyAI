@@ -122,6 +122,107 @@ final class SharkyWorkspaceStoreApprovalTests: XCTestCase {
         ))
     }
 
+    func testPromptCreatedAppCanReplaceStarterFilesAndAddSupportSources() throws {
+        let root = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let library = AppwrightProjectLibrary(
+            root: root.appendingPathComponent("Projects", isDirectory: true)
+        )
+        let managedProject = try library.create(name: "Prompt Created App", template: .blank)
+        let projectFolder = library.directory(for: managedProject)
+        let store = SharkyWorkspaceStore(
+            project: SharkyProject(
+                id: managedProject.id,
+                name: managedProject.name,
+                rootURL: projectFolder
+            )
+        )
+        let originalFileOrder = try library.persistedFileOrder(for: managedProject.id)
+        let originalApp = try store.readProjectFile(relativePath: "App.swift")
+        let originalView = try store.readProjectFile(relativePath: "ContentView.swift")
+        let replacementApp = """
+        import SwiftUI
+
+        @main
+        struct GeneratedApp: App {
+            var body: some Scene {
+                WindowGroup { ContentView() }
+            }
+        }
+        """
+        let replacementView = """
+        import SwiftUI
+
+        struct ContentView: View {
+            var body: some View {
+                VStack {
+                    Text("Created from the prompt")
+                    DashboardView()
+                }
+            }
+        }
+        """
+        let supportSource = """
+        import SwiftUI
+
+        struct DashboardView: View {
+            var body: some View {
+                Text("Support source")
+            }
+        }
+        """
+        let changes = [
+            SharkyFileChange(
+                relativePath: "App.swift",
+                originalContent: originalApp,
+                proposedContent: replacementApp,
+                operation: .replace,
+                approval: .approved
+            ),
+            SharkyFileChange(
+                relativePath: "ContentView.swift",
+                originalContent: originalView,
+                proposedContent: replacementView,
+                operation: .replace,
+                approval: .approved
+            ),
+            SharkyFileChange(
+                relativePath: "DashboardView.swift",
+                originalContent: "",
+                proposedContent: supportSource,
+                operation: .create,
+                expectedManifestFileOrder: originalFileOrder,
+                approval: .approved
+            )
+        ]
+
+        let backups = try store.applyApprovedChanges(changes)
+        let savedProject = try library.load(managedProject.id)
+
+        XCTAssertTrue(savedProject.fileOrder.contains("DashboardView.swift"))
+        XCTAssertEqual(
+            try store.readProjectFile(relativePath: "App.swift"),
+            replacementApp
+        )
+        XCTAssertEqual(
+            try store.readProjectFile(relativePath: "ContentView.swift"),
+            replacementView
+        )
+        XCTAssertEqual(
+            try store.readProjectFile(relativePath: "DashboardView.swift"),
+            supportSource
+        )
+
+        try store.rollback(backups)
+        let rolledBackProject = try library.load(managedProject.id)
+
+        XCTAssertEqual(rolledBackProject.fileOrder, originalFileOrder)
+        XCTAssertEqual(try store.readProjectFile(relativePath: "App.swift"), originalApp)
+        XCTAssertEqual(try store.readProjectFile(relativePath: "ContentView.swift"), originalView)
+        XCTAssertThrowsError(try store.readProjectFile(relativePath: "DashboardView.swift"))
+    }
+
     private func makeTemporaryDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("Sharky-Workspace-Approval-\(UUID().uuidString)", isDirectory: true)
