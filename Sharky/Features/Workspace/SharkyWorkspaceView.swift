@@ -1020,6 +1020,11 @@ struct SharkyWorkspaceView: View {
         guard let request = pendingProjectPrompt?.trimmingCharacters(in: .whitespacesAndNewlines),
               !request.isEmpty else { return }
         pendingProjectPrompt = nil
+        agentPrompt = request
+        guard modelStore.selectedModel != nil || SharkyAppleCodingAgent().isAvailable else {
+            errorMessage = "Before creating an app, select a local GGUF model or enable Apple Intelligence."
+            return
+        }
 
         do {
             let library = AppwrightProjectLibrary()
@@ -1032,7 +1037,6 @@ struct SharkyWorkspaceView: View {
             let created = try library.create(name: projectName, template: .blank)
             openManagedProject(created)
             managedProjects = library.list()
-            agentPrompt = request
 
             if modelStore.selectedModel != nil {
                 Task { await generateProjectPlan() }
