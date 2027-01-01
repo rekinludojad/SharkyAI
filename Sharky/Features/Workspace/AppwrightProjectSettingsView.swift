@@ -123,7 +123,7 @@ struct AppwrightProjectSettingsView: View {
         }
         .preferredColorScheme(.dark)
         .presentationDetents([.large])
-        .task(perform: load)
+        .task { load() }
     }
 
     private func load() {
