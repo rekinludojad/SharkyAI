@@ -149,6 +149,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(SHARKYAI_BUNDLE_PREFIX)
         PRODUCT_NAME: Sharky
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
         INFOPLIST_KEY_CFBundleDisplayName: Sharky AI
         INFOPLIST_KEY_SharkyAIAppGroup: $(SHARKYAI_APP_GROUP)
         CODE_SIGN_ENTITLEMENTS: Config/SharkyAI.entitlements
