@@ -849,8 +849,9 @@ struct SharkyWorkspaceView: View {
         refreshProjectFromAppwright()
 
         let generatedProject = try library.load(projectID)
-        await buildCoordinator.build(project: generatedProject)
+        // Present the activity surface before compilation so the user can watch live phases and logs.
         isShowingBuildActivity = true
+        await buildCoordinator.build(project: generatedProject)
     }
 
     private func applySelectedProjectChanges() {
