@@ -14,6 +14,7 @@ struct SharkyWorkspaceView: View {
     @State private var originalContents = ""
     @State private var errorMessage: String?
     @State private var isImporting = false
+    @State private var isImportingProjectFile = false
     @State private var isCreatingAppwrightProject = false
     @State private var newProjectName = ""
     @State private var selectedTemplate: ProjectTemplate = .blank
