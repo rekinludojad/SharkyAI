@@ -779,16 +779,35 @@ struct SharkyWorkspaceView: View {
                 guard let project, let library = appwrightLibrary else {
                     throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
                 }
+                let manifestFileOrder = try library.persistedFileOrder(for: project.id)
+                plan = try await agent.proposeNewProject(
+                    request: request,
+                    model: model,
+                    manifestFileOrder: manifestFileOrder
+                )
+            } else {
+                plan = try await agent.propose(
+                    request: request,
+                    context: context,
+                    model: model
+                )
+            }
+
+            if context.isEmpty {
+                guard let project, let library = appwrightLibrary else {
+                    throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
+                }
                 try await applyGeneratedProjectPlan(plan, library: library, projectID: project.id)
             } else {
                 // Changes to an existing project remain review-gated.
                 projectPlan = plan
-                selectedProjectChangePaths = Set(plan.changes.map(\.relativePath))
+                selectedProjectChangePaths = Set(plan.changes.map(\\.relativePath))
             }
         } catch {
             errorMessage = error.localizedDescription
         }
     }
+
     private func generateAppleProjectPlan() async {
         guard let project, let library = appwrightLibrary else {
             errorMessage = SharkyWorkspaceError.appwrightProjectRequiredForCreation.localizedDescription
