@@ -1,7 +1,10 @@
 name: iOS Build Engine and Appwright Core Tests
 
 on:
+  # PR updates cover feature branches. Direct pushes are checked on main only,
+  # avoiding a duplicate build for every commit pushed to an open PR.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -9,7 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: sharky-ci-${{ github.event.pull_request.number || github.ref }}
+  # Use the same key for PR and branch runs so a newer commit supersedes stale work.
+  group: sharky-ci-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
