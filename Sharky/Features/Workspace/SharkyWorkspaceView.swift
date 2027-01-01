@@ -793,13 +793,32 @@ struct SharkyWorkspaceView: View {
                 )
             }
 
-            projectPlan = plan
-            selectedProjectChangePaths = Set(plan.changes.map(\.relativePath))
+            if context.isEmpty {
+                // A brand-new project was explicitly requested from the Build prompt.
+                // Apply the generated starter sources directly, keep an undo snapshot,
+                // and immediately hand the project to Appwright's real build engine.
+                let generatedChanges = plan.changes.map { change -> SharkyFileChange in
+                    var approvedChange = change
+                    approvedChange.approval = .approved
+                    return approvedChange
+                }
+                lastAppliedBackups = try store.applyApprovedChanges(generatedChanges)
+                projectPlan = nil
+                selectedProjectChangePaths = []
+                refreshProjectFromAppwright()
+
+                let generatedProject = try library.load(project.id)
+                await buildCoordinator.build(project: generatedProject)
+                isShowingBuildActivity = true
+            } else {
+                // Changes to an existing project remain review-gated.
+                projectPlan = plan
+                selectedProjectChangePaths = Set(plan.changes.map(\.relativePath))
+            }
         } catch {
             errorMessage = error.localizedDescription
         }
     }
-
     private func applySelectedProjectChanges() {
         guard let store, let projectPlan else { return }
         let approved = projectPlan.changes
