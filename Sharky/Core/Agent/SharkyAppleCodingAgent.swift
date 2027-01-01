@@ -11,6 +11,7 @@ struct SharkyCodingEditDraft: Codable, Sendable {
 import FoundationModels
 
 @available(iOS 26.0, *)
+@available(iOS 26.0, *)
 @Generable
 private struct SharkyGeneratedProjectFile {
     @Guide(description: "A unique root-level Swift source filename ending in .swift.")
@@ -20,6 +21,7 @@ private struct SharkyGeneratedProjectFile {
     var contents: String
 }
 
+@available(iOS 26.0, *)
 @Generable
 private struct SharkyGeneratedProjectPlan {
     @Guide(description: "A short title for the generated iOS app.")
