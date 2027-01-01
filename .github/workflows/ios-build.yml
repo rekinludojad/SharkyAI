@@ -4,7 +4,7 @@ on:
   # PR updates cover feature branches. Direct pushes are checked on main only,
   # avoiding a duplicate build for every commit pushed to an open PR.
   push:
-    branches: [main]
+    branches: [main, integrate/quietgpt-appwright]
   pull_request:
   workflow_dispatch:
 
@@ -94,11 +94,21 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Upload unsigned iPhone app
+      - name: Package unsigned iPhone IPA
+        run: |
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Sharky.app"
+          IPA_ROOT="$RUNNER_TEMP/ipa"
+          mkdir -p "$IPA_ROOT/Payload"
+          ditto "$APP_PATH" "$IPA_ROOT/Payload/Sharky.app"
+          (cd "$IPA_ROOT" && /usr/bin/zip -qry "$RUNNER_TEMP/Sharky-iOS-Unsigned.ipa" Payload)
+          test -s "$RUNNER_TEMP/Sharky-iOS-Unsigned.ipa"
+          /usr/bin/unzip -l "$RUNNER_TEMP/Sharky-iOS-Unsigned.ipa" | grep -q 'Payload/Sharky.app/Info.plist'
+
+      - name: Upload unsigned iPhone IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Sharky-iOS-Device-Unsigned
-          path: ${{ runner.temp }}/DerivedData/Build/Products/Release-iphoneos/Sharky.app
+          name: Sharky-iOS-Unsigned-IPA
+          path: ${{ runner.temp }}/Sharky-iOS-Unsigned.ipa
           if-no-files-found: error
           retention-days: 7
 
