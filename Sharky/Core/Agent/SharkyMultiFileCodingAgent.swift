@@ -258,6 +258,8 @@ enum SharkyMultiFileAgentError: LocalizedError {
             "The local model did not return a valid project plan. Try a more specific request."
         case .noChangesProposed:
             "The model did not propose any file changes. Review its explanation or narrow the request."
+        case .incompleteStarterProject:
+            "The model did not return updated App.swift and ContentView.swift with one app entry point. No project files were changed; try again with a more specific description."
         }
     }
 }
