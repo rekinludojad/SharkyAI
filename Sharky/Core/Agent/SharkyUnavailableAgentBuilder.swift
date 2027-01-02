@@ -10,13 +10,7 @@ enum SharkyLocalAgentPolicy {
     )
 
     static func prefix(identity: AgentIdentity = AgentIdentity()) -> AgentPrefix {
-        let base = AgentPrefix.current(
-            webSearch: false,
-            buildAvailable: true,
-            prompt: AgentPromptConfig(),
-            policy: policy,
-            identity: identity
-        )
+        let base = AgentPrefix.current
         let tools = base.tools.map { tool -> ToolSpec in
             switch tool.name {
             case "write_file":

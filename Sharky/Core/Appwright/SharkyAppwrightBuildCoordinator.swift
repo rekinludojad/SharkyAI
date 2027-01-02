@@ -44,6 +44,10 @@ final class SharkyAppwrightBuildCoordinator {
         appendLog("Build result: \(String(describing: result.status))")
     }
 
+    func noteAgentRepair(_ line: String) {
+        appendLog("Agent: \(line)")
+    }
+
     fileprivate func receive(_ phase: BuildPhase) {
         currentPhase = phase
         appendLog("Phase: \(String(describing: phase))")

@@ -322,7 +322,7 @@ struct SharkyBuildActivityView: View {
 
     private var certificatePasswordSheet: some View {
         NavigationStack {
-            Form {
+            SwiftUI.Form {
                 Section("Certificate password") {
                     SecureField("Password for .p12", text: $certificatePassword)
                         .textContentType(.password)

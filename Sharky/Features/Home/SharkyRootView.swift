@@ -128,7 +128,7 @@ struct SharkyRootView: View {
                     separator
                     featureRow(icon: "cpu", title: "Local AI models", detail: "llama.cpp • GGUF • offline inference", status: modelStore.selectedModel == nil ? "SETUP" : "READY")
                     separator
-                    featureRow(icon: "wand.and.stars", title: "Coding agent", detail: "Local proposals with manual approval", status: modelStore.selectedModel == nil ? "PLANNED" : "READY")
+                    featureRow(icon: "wand.and.stars", title: "Coding agent", detail: "Creates starter files automatically; reviews later edits", status: modelStore.selectedModel == nil ? "SETUP" : "READY")
                     separator
                     featureRow(icon: "hammer", title: "iOS build pipeline", detail: "Compile, link and package a temporary .app", status: "BUILD CORE")
                     separator
@@ -244,7 +244,7 @@ struct SharkyRootView: View {
                 .tint(SharkyTheme.accent)
                 .padding(.vertical, 5)
             HStack {
-                Text("Local model proposals • no paid API")
+                Text("Local AI writes files • Appwright starts the build")
                     .font(.system(size: 10))
                     .foregroundStyle(SharkyTheme.secondary)
                 Spacer()
@@ -259,7 +259,7 @@ struct SharkyRootView: View {
                     withAnimation(SharkyTheme.soft) { selectedTab = .projects }
                 } label: {
                     HStack(spacing: 7) {
-                        Text("Create project")
+                        Text("Build app")
                         Image(systemName: "arrow.right")
                     }
                     .font(.system(size: 12, weight: .semibold))

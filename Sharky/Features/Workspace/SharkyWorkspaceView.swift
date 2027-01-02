@@ -14,6 +14,7 @@ struct SharkyWorkspaceView: View {
     @State private var originalContents = ""
     @State private var errorMessage: String?
     @State private var isImporting = false
+    @State private var isImportingProjectFile = false
     @State private var isCreatingAppwrightProject = false
     @State private var newProjectName = ""
     @State private var selectedTemplate: ProjectTemplate = .blank
@@ -61,6 +62,25 @@ struct SharkyWorkspaceView: View {
         modelStore.selectedModelURL != nil || SharkyAppleCodingAgent().isAvailable
     }
 
+    private var workspaceMenu: some View {
+        Menu {
+            Button("New native project", systemImage: "plus.app") {
+                newProjectName = ""
+                selectedTemplate = .blank
+                isCreatingAppwrightProject = true
+            }
+            Button("Open project folder", systemImage: "folder.badge.plus") {
+                isImporting = true
+            }
+            Button("Open from a project file", systemImage: "doc.badge.plus") {
+                isImportingProjectFile = true
+            }
+        } label: {
+            Image(systemName: "plus.circle")
+        }
+        .accessibilityLabel("Create or open project")
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -84,19 +104,7 @@ struct SharkyWorkspaceView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("New native project", systemImage: "plus.app") {
-                            newProjectName = ""
-                            selectedTemplate = .blank
-                            isCreatingAppwrightProject = true
-                        }
-                        Button("Open project folder", systemImage: "folder.badge.plus") {
-                            isImporting = true
-                        }
-                    } label: {
-                        Image(systemName: "plus.circle")
-                    }
-                    .accessibilityLabel("Create or open project")
+                    workspaceMenu
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if canManageAppwrightFiles {
@@ -163,6 +171,12 @@ struct SharkyWorkspaceView: View {
                 allowedContentTypes: [.folder],
                 allowsMultipleSelection: false,
                 onCompletion: importFolder
+            )
+            .fileImporter(
+                isPresented: $isImportingProjectFile,
+                allowedContentTypes: [.item],
+                allowsMultipleSelection: false,
+                onCompletion: importProjectFile
             )
             .alert("Workspace", isPresented: Binding(
                 get: { errorMessage != nil },
@@ -747,7 +761,7 @@ struct SharkyWorkspaceView: View {
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(SharkyTheme.line, lineWidth: 1))
     }
 
-    private func generateProjectPlan() async {
+    private func generateProjectPlan(isInitialCreation: Bool = false) async {
         let request = agentPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !request.isEmpty, let store, let model = modelStore.selectedModel else { return }
         guard !hasUnsavedChanges else {
@@ -762,18 +776,176 @@ struct SharkyWorkspaceView: View {
 
         do {
             let context = try store.projectContext(matching: request, maxTotalBytes: 32_000)
-            guard !context.isEmpty else {
-                throw SharkyMultiFileAgentError.noProjectFiles
+            let agent = SharkyMultiFileCodingAgent()
+            let plan: SharkyMultiFilePlan
+
+            if isInitialCreation || context.isEmpty {
+                guard let project, let library = appwrightLibrary else {
+                    throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
+                }
+                let manifestFileOrder = try library.persistedFileOrder(for: project.id)
+                let scaffoldFiles = try manifestFileOrder
+                    .filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "swift" }
+                    .map { relativePath in
+                        SharkyProjectContextFile(
+                            relativePath: relativePath,
+                            content: try store.readProjectFile(relativePath: relativePath)
+                        )
+                    }
+                plan = try await agent.proposeNewProject(
+                    request: request,
+                    model: model,
+                    manifestFileOrder: manifestFileOrder,
+                    scaffoldFiles: scaffoldFiles
+                )
+            } else {
+                plan = try await agent.propose(
+                    request: request,
+                    context: context,
+                    model: model
+                )
             }
-            let plan = try await SharkyMultiFileCodingAgent().propose(
-                request: request,
-                context: context,
-                model: model
-            )
-            projectPlan = plan
-            selectedProjectChangePaths = Set(plan.changes.map(\.relativePath))
+
+            if isInitialCreation || context.isEmpty {
+                guard let project, let library = appwrightLibrary else {
+                    throw SharkyWorkspaceError.appwrightProjectRequiredForCreation
+                }
+                try await applyGeneratedProjectPlan(plan, library: library, projectID: project.id)
+            } else {
+                // Changes to an existing project remain review-gated.
+                projectPlan = plan
+                selectedProjectChangePaths = Set(plan.changes.map(\.relativePath))
+            }
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func generateAppleProjectPlan() async {
+        guard let project, let library = appwrightLibrary, let store else {
+            errorMessage = SharkyWorkspaceError.appwrightProjectRequiredForCreation.localizedDescription
+            return
+        }
+
+        isPlanningProject = true
+        defer { isPlanningProject = false }
+
+        do {
+            let existingFileNames = try library.persistedFileOrder(for: project.id)
+            let scaffoldFiles = try existingFileNames
+                .filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "swift" }
+                .map { relativePath in
+                    SharkyProjectContextFile(
+                        relativePath: relativePath,
+                        content: try store.readProjectFile(relativePath: relativePath)
+                    )
+                }
+            let plan = try await SharkyAppleCodingAgent().proposeNewProject(
+                instruction: agentPrompt,
+                existingFileNames: existingFileNames,
+                existingFiles: scaffoldFiles
+            )
+            try await applyGeneratedProjectPlan(plan, library: library, projectID: project.id)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// The user explicitly asked Sharky to create a new app. Write its generated sources
+    /// as one guarded transaction, retain rollback data, then immediately start Appwright.
+    private func applyGeneratedProjectPlan(
+        _ plan: SharkyMultiFilePlan,
+        library: AppwrightProjectLibrary,
+        projectID: UUID
+    ) async throws {
+        guard let store else { throw SharkyWorkspaceError.projectNotFound }
+        let generatedChanges = plan.changes.map { change -> SharkyFileChange in
+            var approvedChange = change
+            approvedChange.approval = .approved
+            return approvedChange
+        }
+
+        lastAppliedBackups = try store.applyApprovedChanges(generatedChanges)
+        projectPlan = nil
+        selectedProjectChangePaths = []
+        refreshProjectFromAppwright()
+
+        let generatedProject = try library.load(projectID)
+        // Present the activity surface before compilation so the user can watch live phases and logs.
+        isShowingBuildActivity = true
+        await Task.yield()
+        await buildAndRepairProject(generatedProject, library: library)
+    }
+
+    /// Run the real build and give the local coding model a bounded opportunity to repair
+    /// compiler/linker diagnostics. Each retry is a new guarded transaction with rollback data.
+    private func buildAndRepairProject(
+        _ initialProject: Project,
+        library: AppwrightProjectLibrary
+    ) async {
+        await buildCoordinator.build(project: initialProject)
+        guard let model = modelStore.selectedModel else { return }
+
+        for attempt in 1...3 {
+            guard let outcome = buildCoordinator.outcome,
+                  outcome.status == .compileFailed || outcome.status == .linkFailed else {
+                break
+            }
+
+            var diagnosticLines = outcome.diagnosticsForModel.map { diagnostic in
+                "\(diagnostic.file ?? "Project"):\(diagnostic.line): \(diagnostic.message)"
+            }
+            if let message = outcome.modelMessage ?? outcome.message, !message.isEmpty {
+                diagnosticLines.append(message)
+            }
+            guard !diagnosticLines.isEmpty else { break }
+
+            buildCoordinator.noteAgentRepair("Automatic repair attempt \(attempt)/3: analyzing build diagnostics…")
+            let repairRequest = """
+            The most recent Appwright iOS build failed. Fix the compile or linker errors below.
+            Make the smallest coherent changes to the existing project sources. Do not remove features
+            or weaken validation just to silence an error. Return only complete replacements for files
+            that actually need changes.
+
+            BUILD DIAGNOSTICS:
+            \(diagnosticLines.joined(separator: "\n"))
+            """
+
+            do {
+                let currentProject = try library.load(initialProject.id)
+                let workspaceStore = SharkyWorkspaceStore(
+                    project: SharkyProject(
+                        id: currentProject.id,
+                        name: currentProject.name,
+                        rootURL: library.directory(for: currentProject)
+                    )
+                )
+                let context = try workspaceStore.projectContext(
+                    matching: repairRequest,
+                    maxTotalBytes: 32_000
+                )
+                let plan = try await SharkyMultiFileCodingAgent().propose(
+                    request: repairRequest,
+                    context: context,
+                    model: model
+                )
+                let approvedChanges = plan.changes.map { change -> SharkyFileChange in
+                    var approvedChange = change
+                    approvedChange.approval = .approved
+                    return approvedChange
+                }
+                let backups = try workspaceStore.applyApprovedChanges(approvedChanges)
+                lastAppliedBackups.append(contentsOf: backups)
+                refreshProjectFromAppwright()
+
+                buildCoordinator.noteAgentRepair("Applied \(backups.count) targeted source repair(s). Rebuilding…")
+                let updatedProject = try library.load(initialProject.id)
+                await buildCoordinator.build(project: updatedProject)
+            } catch {
+                buildCoordinator.noteAgentRepair("Automatic repair stopped: \(error.localizedDescription)")
+                errorMessage = "The build failed and Sharky could not complete its automatic repair: \(error.localizedDescription)"
+                break
+            }
         }
     }
 
@@ -837,9 +1009,9 @@ struct SharkyWorkspaceView: View {
                     .buttonStyle(SharkyPressStyle())
 
                     Button {
-                        isImporting = true
+                        isImportingProjectFile = true
                     } label: {
-                        Label("Open existing folder", systemImage: "folder.badge.plus")
+                        Label("Open from Files", systemImage: "doc.badge.plus")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(SharkyTheme.primary)
                             .frame(maxWidth: .infinity)
@@ -847,6 +1019,10 @@ struct SharkyWorkspaceView: View {
                             .background(SharkyTheme.elevated, in: Capsule())
                     }
                     .buttonStyle(SharkyPressStyle())
+                    Text("Choose a project file such as Package.swift, project.yml or README.md. Sharky will open its containing folder, so you do not need to select a folder.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(SharkyTheme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if !managedProjects.isEmpty {
@@ -940,6 +1116,11 @@ struct SharkyWorkspaceView: View {
         guard let request = pendingProjectPrompt?.trimmingCharacters(in: .whitespacesAndNewlines),
               !request.isEmpty else { return }
         pendingProjectPrompt = nil
+        agentPrompt = request
+        guard modelStore.selectedModel != nil || SharkyAppleCodingAgent().isAvailable else {
+            errorMessage = "Before creating an app, select a local GGUF model or enable Apple Intelligence."
+            return
+        }
 
         do {
             let library = AppwrightProjectLibrary()
@@ -952,15 +1133,13 @@ struct SharkyWorkspaceView: View {
             let created = try library.create(name: projectName, template: .blank)
             openManagedProject(created)
             managedProjects = library.list()
-            agentPrompt = request
 
             if modelStore.selectedModel != nil {
-                Task { await generateProjectPlan() }
-            } else if SharkyAppleCodingAgent().isAvailable,
-                      let firstSource = files.first(where: { !$0.isDirectory && $0.fileExtension == "swift" }) {
-                open(firstSource)
-                agentPrompt = request
-                Task { await generateProposal(for: firstSource) }
+                Task { await generateProjectPlan(isInitialCreation: true) }
+            } else if SharkyAppleCodingAgent().isAvailable {
+                Task { await generateAppleProjectPlan() }
+            } else {
+                errorMessage = "To create a complete app, select a local GGUF model or enable Apple Intelligence."
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -1023,6 +1202,36 @@ struct SharkyWorkspaceView: View {
             fileContents = ""
             originalContents = ""
             refreshFiles()
+        case .failure(let error):
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Let the user select a file inside the project and resolve its parent folder.
+    private func importProjectFile(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let fileURL = urls.first else { return }
+            let folderURL = fileURL.deletingLastPathComponent()
+            releaseProjectAccess()
+            let didStartAccess = folderURL.startAccessingSecurityScopedResource()
+            do {
+                savedProjectBookmark = try folderURL.bookmarkData()
+                hasSecurityScopedAccess = didStartAccess
+                project = projectDescriptor(for: folderURL)
+                directoryURLs = []
+                selectedFile = nil
+                fileContents = ""
+                originalContents = ""
+                managedProjects = AppwrightProjectLibrary().list()
+                refreshFiles()
+                if files.isEmpty {
+                    errorMessage = "The selected file's folder could not be read as a project. Choose a file located directly inside the project folder, such as Package.swift, project.yml or README.md."
+                }
+            } catch {
+                if didStartAccess { folderURL.stopAccessingSecurityScopedResource() }
+                errorMessage = "Sharky could not open the selected file's folder: \(error.localizedDescription)"
+            }
         case .failure(let error):
             errorMessage = error.localizedDescription
         }

@@ -68,7 +68,13 @@ struct SharkySDKSetupView: View {
                 allowedContentTypes: [.zip],
                 allowsMultipleSelection: false
             ) { result in
-                library.importChosen(result)
+                switch result {
+                case .success(let urls):
+                    guard let url = urls.first else { return }
+                    library.importChosen(.success(url))
+                case .failure(let error):
+                    library.importChosen(.failure(error))
+                }
             }
             .sheet(isPresented: signInBinding) {
                 if let version = library.signInVersion,

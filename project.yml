@@ -6,6 +6,9 @@ options:
   developmentLanguage: en
   createIntermediateGroups: true
   defaultSourceDirectoryType: syncedFolder
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
 settings:
   base:
     PRODUCT_BUNDLE_IDENTIFIER: app.sharky.ios
@@ -44,6 +47,8 @@ targets:
     platform: iOS
     sources:
       - path: Sharky
+      - path: SharkyAI
+      - path: Rewrite
       - path: LICENSE
         buildPhase: resources
       - path: NOTICE
@@ -100,6 +105,7 @@ targets:
         copy:
           destination: frameworks
       - target: LiveProcess
+      - target: SharkyAIKeyboard
     info:
       path: BuildSupport/Generated/Sharky-Info.plist
       properties:
@@ -125,15 +131,38 @@ targets:
         NSFaceIDUsageDescription: Apps you build in Sharky can use Face ID to confirm it is you when they ask.
         NSMotionUsageDescription: Apps you build in Sharky can use your device's motion data when they ask.
         NSLocalNetworkUsageDescription: Apps you build in Sharky can connect to devices on your local network when you allow it.
+        SharkyAIAppGroup: $(SHARKYAI_APP_GROUP)
+        SharkyAIPrivacyPolicyURL: https://github.com/rekinludojad/SharkyAI/blob/main/PRIVACY.md
+        BGTaskSchedulerPermittedIdentifiers:
+          - $(SHARKYAI_BUNDLE_PREFIX).workflows.refresh
+        UIBackgroundModes: [fetch]
+        NSAlarmKitUsageDescription: Sharky AI sets alarms and timers when you ask in a chat and tap Allow.
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleLocalizations: [en, es, pl]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: $(SHARKYAI_BUNDLE_PREFIX).stylepack
+            UTTypeDescription: Sharky AI style pack
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [sharkyai]
     settings:
       base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(SHARKYAI_BUNDLE_PREFIX)
+        PRODUCT_NAME: Sharky
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        INFOPLIST_KEY_CFBundleDisplayName: Sharky AI
+        INFOPLIST_KEY_SharkyAIAppGroup: $(SHARKYAI_APP_GROUP)
+        CODE_SIGN_ENTITLEMENTS: Config/SharkyAI.entitlements
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         SWIFT_OBJC_BRIDGING_HEADER: Vendor/Appwright/host/Sources/Runtime/LCRuntime-Bridging.h
         OTHER_LDFLAGS: ["-lc++"]
         CLANG_CXX_LANGUAGE_STANDARD: gnu++20
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_EMIT_LOC_STRINGS: YES
     entitlements:
-      path: Sharky/Sharky.entitlements
+      path: Config/SharkyAI.entitlements
       properties:
         com.apple.developer.kernel.increased-memory-limit: true
     postCompileScripts:
@@ -141,6 +170,38 @@ targets:
         shell: /bin/bash
         script: exec "${SRCROOT}/Vendor/Appwright/scripts/bundle-resources.sh"
         basedOnDependencyAnalysis: false
+
+  SharkyAIKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SharkyAIKeyboard
+      - path: Rewrite
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Config/SharkyAIKeyboard.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Config/SharkyAIKeyboard-Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Sharky AI
+        LD_RUNPATH_SEARCH_PATHS:
+          - $(inherited)
+          - "@executable_path/Frameworks"
+          - "@executable_path/../../Frameworks"
+        PRODUCT_BUNDLE_IDENTIFIER: $(SHARKYAI_BUNDLE_PREFIX).keyboard
+        PRODUCT_NAME: $(TARGET_NAME)
+        SKIP_INSTALL: YES
+        SUPPORTED_PLATFORMS: iphoneos iphonesimulator
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_EMIT_LOC_STRINGS: YES
+        SWIFT_VERSION: "5.0"
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_EMIT_LOC_STRINGS: YES
+        TARGETED_DEVICE_FAMILY: 1
 
   SharkyTests:
     type: bundle.unit-test

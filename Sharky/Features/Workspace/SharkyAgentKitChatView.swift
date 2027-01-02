@@ -75,7 +75,7 @@ struct SharkyAgentKitChatView: View {
         .preferredColorScheme(.dark)
         .tint(SharkyTheme.primary)
         .background(SharkyTheme.background.ignoresSafeArea())
-        .task(perform: configure)
+        .task { configure() }
         .sheet(isPresented: Binding(
             get: { shouldShowProposalReview },
             set: { isPresented in
@@ -147,8 +147,8 @@ struct SharkyAgentKitChatView: View {
                 )
             },
             onDelta: { delta in relay.viewModel?.receive(delta) },
-            policy: SharkyLocalAgentPolicy.policy,
-            prefix: { SharkyLocalAgentPolicy.prefix() }
+            prefix: { SharkyLocalAgentPolicy.prefix() },
+            policy: SharkyLocalAgentPolicy.policy
         )
 
         let viewModel = AgentChatViewModel(
