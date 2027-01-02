@@ -62,6 +62,25 @@ struct SharkyWorkspaceView: View {
         modelStore.selectedModelURL != nil || SharkyAppleCodingAgent().isAvailable
     }
 
+    private var workspaceMenu: some View {
+        Menu {
+            Button("New native project", systemImage: "plus.app") {
+                newProjectName = ""
+                selectedTemplate = .blank
+                isCreatingAppwrightProject = true
+            }
+            Button("Open project folder", systemImage: "folder.badge.plus") {
+                isImporting = true
+            }
+            Button("Open from a project file", systemImage: "doc.badge.plus") {
+                isImportingProjectFile = true
+            }
+        } label: {
+            Image(systemName: "plus.circle")
+        }
+        .accessibilityLabel("Create or open project")
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -85,22 +104,7 @@ struct SharkyWorkspaceView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("New native project", systemImage: "plus.app") {
-                            newProjectName = ""
-                            selectedTemplate = .blank
-                            isCreatingAppwrightProject = true
-                        }
-                        Button("Open project folder", systemImage: "folder.badge.plus") {
-                            isImporting = true
-                        }
-                        Button("Open from a project file", systemImage: "doc.badge.plus") {
-                            isImportingProjectFile = true
-                        }
-                    } label: {
-                        Image(systemName: "plus.circle")
-                    }
-                    .accessibilityLabel("Create or open project")
+                    workspaceMenu
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if canManageAppwrightFiles {

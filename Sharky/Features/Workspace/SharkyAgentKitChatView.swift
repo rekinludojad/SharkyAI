@@ -75,7 +75,7 @@ struct SharkyAgentKitChatView: View {
         .preferredColorScheme(.dark)
         .tint(SharkyTheme.primary)
         .background(SharkyTheme.background.ignoresSafeArea())
-        .task(perform: configure)
+        .task { configure() }
         .sheet(isPresented: Binding(
             get: { shouldShowProposalReview },
             set: { isPresented in
